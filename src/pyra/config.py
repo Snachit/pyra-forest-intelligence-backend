@@ -71,3 +71,13 @@ VALIDATION_YEARS = (2021, 2022)
 TEST_YEARS = (2023, 2026)
 
 RANDOM_SEED = 42
+
+# --------------------------------------------------------------------------- #
+# API
+# --------------------------------------------------------------------------- #
+# Browser origins allowed to call the API (the dashboard). Comma-separated in
+# the environment, e.g. PYRA_CORS_ORIGINS="http://localhost:3000,https://pyra.example".
+CORS_ORIGINS_ENV_VAR = "PYRA_CORS_ORIGINS"
+CORS_ORIGINS = [origin.strip() for origin in
+                os.environ.get(CORS_ORIGINS_ENV_VAR, "http://localhost:3000,http://127.0.0.1:3000").split(",")
+                if origin.strip()]

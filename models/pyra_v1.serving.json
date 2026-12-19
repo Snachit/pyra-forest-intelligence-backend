@@ -1,0 +1,702 @@
+{
+  "model_version": "pyra_v1",
+  "interval": {
+    "coverage": 0.8,
+    "log_residual_low": -2.4365909992605945,
+    "log_residual_high": 2.917119001144106,
+    "factor_low": 0.08745848990565461,
+    "factor_high": 18.487946905720666,
+    "measured_on": "validation years 2021–2022 (953 events), model refitted on 2001–2020"
+  },
+  "regions": [
+    {
+      "region_id": "ang_cen",
+      "region_name": "Central Angola",
+      "country": "Angola",
+      "continent": "Africa",
+      "climate_zone": "Tropical",
+      "vegetation_type": "Savanna",
+      "latitude": -11.9777,
+      "longitude": 18.1197,
+      "fire_months": [
+        7,
+        8,
+        9,
+        10
+      ],
+      "events_2001_2022": 176
+    },
+    {
+      "region_id": "zam_lus",
+      "region_name": "Central Zambia",
+      "country": "Zambia",
+      "continent": "Africa",
+      "climate_zone": "Tropical",
+      "vegetation_type": "Miombo Woodland",
+      "latitude": -14.1887,
+      "longitude": 26.5968,
+      "fire_months": [
+        8,
+        9,
+        10
+      ],
+      "events_2001_2022": 146
+    },
+    {
+      "region_id": "eth_rift",
+      "region_name": "Ethiopian Rift",
+      "country": "Ethiopia",
+      "continent": "Africa",
+      "climate_zone": "Tropical Highland",
+      "vegetation_type": "Grassland/Forest",
+      "latitude": 8.2048,
+      "longitude": 38.2923,
+      "fire_months": [
+        1,
+        2,
+        3,
+        12
+      ],
+      "events_2001_2022": 142
+    },
+    {
+      "region_id": "drc_kat",
+      "region_name": "Katanga",
+      "country": "DRC",
+      "continent": "Africa",
+      "climate_zone": "Tropical",
+      "vegetation_type": "Savanna/Woodland",
+      "latitude": -10.2641,
+      "longitude": 26.0818,
+      "fire_months": [
+        7,
+        8,
+        9
+      ],
+      "events_2001_2022": 145
+    },
+    {
+      "region_id": "rsa_kzn",
+      "region_name": "KwaZulu-Natal",
+      "country": "South Africa",
+      "continent": "Africa",
+      "climate_zone": "Subtropical",
+      "vegetation_type": "Grassland/Fynbos",
+      "latitude": -29.023,
+      "longitude": 29.9388,
+      "fire_months": [
+        1,
+        2,
+        11,
+        12
+      ],
+      "events_2001_2022": 162
+    },
+    {
+      "region_id": "alg_nor",
+      "region_name": "Northern Algeria",
+      "country": "Algeria",
+      "continent": "Africa",
+      "climate_zone": "Mediterranean",
+      "vegetation_type": "Maquis/Cedar",
+      "latitude": 36.0402,
+      "longitude": 3.9555,
+      "fire_months": [
+        7,
+        8,
+        9
+      ],
+      "events_2001_2022": 183
+    },
+    {
+      "region_id": "nam_osh",
+      "region_name": "Oshikoto",
+      "country": "Namibia",
+      "continent": "Africa",
+      "climate_zone": "Arid/Subtropical",
+      "vegetation_type": "Savanna",
+      "latitude": -18.1963,
+      "longitude": 17.3605,
+      "fire_months": [
+        10,
+        11,
+        12
+      ],
+      "events_2001_2022": 144
+    },
+    {
+      "region_id": "mar_rif",
+      "region_name": "Rif Mountains",
+      "country": "Morocco",
+      "continent": "Africa",
+      "climate_zone": "Mediterranean",
+      "vegetation_type": "Cedar/Oak Forest",
+      "latitude": 34.7921,
+      "longitude": -4.4593,
+      "fire_months": [
+        7,
+        8,
+        9
+      ],
+      "events_2001_2022": 160
+    },
+    {
+      "region_id": "tza_tab",
+      "region_name": "Tabora",
+      "country": "Tanzania",
+      "continent": "Africa",
+      "climate_zone": "Tropical",
+      "vegetation_type": "Miombo Woodland",
+      "latitude": -4.9929,
+      "longitude": 33.0406,
+      "fire_months": [
+        8,
+        9,
+        10
+      ],
+      "events_2001_2022": 146
+    },
+    {
+      "region_id": "moz_zam",
+      "region_name": "Zambezi Valley",
+      "country": "Mozambique",
+      "continent": "Africa",
+      "climate_zone": "Tropical/Subtropical",
+      "vegetation_type": "Miombo Woodland",
+      "latitude": -17.0772,
+      "longitude": 34.1959,
+      "fire_months": [
+        9,
+        10,
+        11
+      ],
+      "events_2001_2022": 156
+    },
+    {
+      "region_id": "ind_chh",
+      "region_name": "Chhattisgarh",
+      "country": "India",
+      "continent": "Asia",
+      "climate_zone": "Tropical",
+      "vegetation_type": "Sal Forest",
+      "latitude": 20.8768,
+      "longitude": 81.9237,
+      "fire_months": [
+        3,
+        4,
+        5
+      ],
+      "events_2001_2022": 140
+    },
+    {
+      "region_id": "sib_irkut",
+      "region_name": "Irkutsk",
+      "country": "Russia",
+      "continent": "Asia",
+      "climate_zone": "Continental",
+      "vegetation_type": "Taiga",
+      "latitude": 54.171,
+      "longitude": 103.8783,
+      "fire_months": [
+        6,
+        7,
+        8
+      ],
+      "events_2001_2022": 171
+    },
+    {
+      "region_id": "idn_kal",
+      "region_name": "Kalimantan",
+      "country": "Indonesia",
+      "continent": "Asia",
+      "climate_zone": "Tropical",
+      "vegetation_type": "Peat/Rainforest",
+      "latitude": 0.8099,
+      "longitude": 114.0841,
+      "fire_months": [
+        7,
+        8,
+        9,
+        10
+      ],
+      "events_2001_2022": 205
+    },
+    {
+      "region_id": "sib_kras",
+      "region_name": "Krasnoyarsk",
+      "country": "Russia",
+      "continent": "Asia",
+      "climate_zone": "Boreal",
+      "vegetation_type": "Taiga",
+      "latitude": 59.9735,
+      "longitude": 96.0253,
+      "fire_months": [
+        6,
+        7,
+        8
+      ],
+      "events_2001_2022": 150
+    },
+    {
+      "region_id": "ind_od",
+      "region_name": "Odisha",
+      "country": "India",
+      "continent": "Asia",
+      "climate_zone": "Tropical",
+      "vegetation_type": "Dry Deciduous",
+      "latitude": 20.4866,
+      "longitude": 84.8746,
+      "fire_months": [
+        3,
+        4,
+        5
+      ],
+      "events_2001_2022": 142
+    },
+    {
+      "region_id": "idn_sum",
+      "region_name": "Sumatra",
+      "country": "Indonesia",
+      "continent": "Asia",
+      "climate_zone": "Tropical",
+      "vegetation_type": "Peat/Rainforest",
+      "latitude": -0.2108,
+      "longitude": 101.7478,
+      "fire_months": [
+        8,
+        9,
+        10
+      ],
+      "events_2001_2022": 224
+    },
+    {
+      "region_id": "sib_yak",
+      "region_name": "Yakutia",
+      "country": "Russia",
+      "continent": "Asia",
+      "climate_zone": "Subarctic",
+      "vegetation_type": "Taiga/Tundra",
+      "latitude": 62.8932,
+      "longitude": 129.8229,
+      "fire_months": [
+        6,
+        7,
+        8
+      ],
+      "events_2001_2022": 207
+    },
+    {
+      "region_id": "esp_and",
+      "region_name": "Andalusia",
+      "country": "Spain",
+      "continent": "Europe",
+      "climate_zone": "Mediterranean",
+      "vegetation_type": "Scrubland",
+      "latitude": 37.6309,
+      "longitude": -4.5195,
+      "fire_months": [
+        7,
+        8,
+        9
+      ],
+      "events_2001_2022": 203
+    },
+    {
+      "region_id": "grc_att",
+      "region_name": "Attica",
+      "country": "Greece",
+      "continent": "Europe",
+      "climate_zone": "Mediterranean",
+      "vegetation_type": "Maquis/Pine",
+      "latitude": 37.7882,
+      "longitude": 23.1096,
+      "fire_months": [
+        7,
+        8,
+        9
+      ],
+      "events_2001_2022": 232
+    },
+    {
+      "region_id": "ita_cal",
+      "region_name": "Calabria",
+      "country": "Italy",
+      "continent": "Europe",
+      "climate_zone": "Mediterranean",
+      "vegetation_type": "Scrubland/Forest",
+      "latitude": 38.3885,
+      "longitude": 16.045,
+      "fire_months": [
+        7,
+        8,
+        9
+      ],
+      "events_2001_2022": 184
+    },
+    {
+      "region_id": "prt_cen",
+      "region_name": "Central Portugal",
+      "country": "Portugal",
+      "continent": "Europe",
+      "climate_zone": "Mediterranean",
+      "vegetation_type": "Eucalyptus/Pine",
+      "latitude": 39.3406,
+      "longitude": -7.8538,
+      "fire_months": [
+        7,
+        8,
+        9
+      ],
+      "events_2001_2022": 226
+    },
+    {
+      "region_id": "fra_paca",
+      "region_name": "Provence",
+      "country": "France",
+      "continent": "Europe",
+      "climate_zone": "Mediterranean",
+      "vegetation_type": "Garrigue/Forest",
+      "latitude": 43.4449,
+      "longitude": 5.7431,
+      "fire_months": [
+        7,
+        8,
+        9
+      ],
+      "events_2001_2022": 163
+    },
+    {
+      "region_id": "tur_ana",
+      "region_name": "Anatolia Coast",
+      "country": "Turkey",
+      "continent": "Europe/Asia",
+      "climate_zone": "Mediterranean",
+      "vegetation_type": "Pine Forest",
+      "latitude": 37.1139,
+      "longitude": 30.0086,
+      "fire_months": [
+        7,
+        8,
+        9
+      ],
+      "events_2001_2022": 159
+    },
+    {
+      "region_id": "ca_ab",
+      "region_name": "Alberta",
+      "country": "Canada",
+      "continent": "North America",
+      "climate_zone": "Continental",
+      "vegetation_type": "Boreal Forest",
+      "latitude": 54.0701,
+      "longitude": -115.1489,
+      "fire_months": [
+        6,
+        7,
+        8
+      ],
+      "events_2001_2022": 151
+    },
+    {
+      "region_id": "ca_bc",
+      "region_name": "British Columbia",
+      "country": "Canada",
+      "continent": "North America",
+      "climate_zone": "Temperate",
+      "vegetation_type": "Boreal Forest",
+      "latitude": 53.0812,
+      "longitude": -124.9325,
+      "fire_months": [
+        7,
+        8,
+        9
+      ],
+      "events_2001_2022": 174
+    },
+    {
+      "region_id": "us_ca",
+      "region_name": "California",
+      "country": "USA",
+      "continent": "North America",
+      "climate_zone": "Mediterranean",
+      "vegetation_type": "Chaparral/Forest",
+      "latitude": 36.9965,
+      "longitude": -119.0588,
+      "fire_months": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "events_2001_2022": 218
+    },
+    {
+      "region_id": "us_co",
+      "region_name": "Colorado",
+      "country": "USA",
+      "continent": "North America",
+      "climate_zone": "Continental/Alpine",
+      "vegetation_type": "Mixed Forest",
+      "latitude": 39.1671,
+      "longitude": -105.2681,
+      "fire_months": [
+        6,
+        7,
+        8,
+        9
+      ],
+      "events_2001_2022": 174
+    },
+    {
+      "region_id": "us_fl",
+      "region_name": "Florida",
+      "country": "USA",
+      "continent": "North America",
+      "climate_zone": "Subtropical",
+      "vegetation_type": "Pine/Palmetto",
+      "latitude": 28.2839,
+      "longitude": -81.8279,
+      "fire_months": [
+        3,
+        4,
+        5
+      ],
+      "events_2001_2022": 152
+    },
+    {
+      "region_id": "us_nm",
+      "region_name": "New Mexico",
+      "country": "USA",
+      "continent": "North America",
+      "climate_zone": "Arid/Semi-arid",
+      "vegetation_type": "Pinyon-Juniper",
+      "latitude": 34.5597,
+      "longitude": -105.843,
+      "fire_months": [
+        5,
+        6,
+        7
+      ],
+      "events_2001_2022": 230
+    },
+    {
+      "region_id": "us_or",
+      "region_name": "Oregon",
+      "country": "USA",
+      "continent": "North America",
+      "climate_zone": "Temperate",
+      "vegetation_type": "Conifer Forest",
+      "latitude": 43.7103,
+      "longitude": -121.1717,
+      "fire_months": [
+        7,
+        8,
+        9
+      ],
+      "events_2001_2022": 187
+    },
+    {
+      "region_id": "ca_qc",
+      "region_name": "Quebec",
+      "country": "Canada",
+      "continent": "North America",
+      "climate_zone": "Continental",
+      "vegetation_type": "Boreal Forest",
+      "latitude": 52.1839,
+      "longitude": -71.8657,
+      "fire_months": [
+        6,
+        7,
+        8
+      ],
+      "events_2001_2022": 154
+    },
+    {
+      "region_id": "us_tx",
+      "region_name": "Texas",
+      "country": "USA",
+      "continent": "North America",
+      "climate_zone": "Subtropical/Arid",
+      "vegetation_type": "Grassland",
+      "latitude": 31.1251,
+      "longitude": -98.6859,
+      "fire_months": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "events_2001_2022": 184
+    },
+    {
+      "region_id": "us_wa",
+      "region_name": "Washington",
+      "country": "USA",
+      "continent": "North America",
+      "climate_zone": "Temperate",
+      "vegetation_type": "Conifer Forest",
+      "latitude": 47.6009,
+      "longitude": -120.3785,
+      "fire_months": [
+        7,
+        8,
+        9
+      ],
+      "events_2001_2022": 168
+    },
+    {
+      "region_id": "aus_nsw",
+      "region_name": "New South Wales",
+      "country": "Australia",
+      "continent": "Oceania",
+      "climate_zone": "Mediterranean/Temperate",
+      "vegetation_type": "Eucalyptus Forest",
+      "latitude": -31.7802,
+      "longitude": 146.5439,
+      "fire_months": [
+        1,
+        2,
+        11,
+        12
+      ],
+      "events_2001_2022": 233
+    },
+    {
+      "region_id": "aus_qld",
+      "region_name": "Queensland",
+      "country": "Australia",
+      "continent": "Oceania",
+      "climate_zone": "Tropical/Subtropical",
+      "vegetation_type": "Savanna",
+      "latitude": -21.6741,
+      "longitude": 144.0614,
+      "fire_months": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "events_2001_2022": 203
+    },
+    {
+      "region_id": "aus_vic",
+      "region_name": "Victoria",
+      "country": "Australia",
+      "continent": "Oceania",
+      "climate_zone": "Temperate",
+      "vegetation_type": "Eucalyptus Forest",
+      "latitude": -36.8452,
+      "longitude": 144.1024,
+      "fire_months": [
+        1,
+        2,
+        12
+      ],
+      "events_2001_2022": 219
+    },
+    {
+      "region_id": "aus_wa",
+      "region_name": "Western Australia",
+      "country": "Australia",
+      "continent": "Oceania",
+      "climate_zone": "Arid/Mediterranean",
+      "vegetation_type": "Shrubland",
+      "latitude": -27.3611,
+      "longitude": 121.9167,
+      "fire_months": [
+        1,
+        2,
+        3,
+        12
+      ],
+      "events_2001_2022": 192
+    },
+    {
+      "region_id": "bra_am",
+      "region_name": "Amazonas",
+      "country": "Brazil",
+      "continent": "South America",
+      "climate_zone": "Tropical",
+      "vegetation_type": "Rainforest",
+      "latitude": -4.9187,
+      "longitude": -65.0978,
+      "fire_months": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "events_2001_2022": 170
+    },
+    {
+      "region_id": "bol_beni",
+      "region_name": "Beni",
+      "country": "Bolivia",
+      "continent": "South America",
+      "climate_zone": "Tropical",
+      "vegetation_type": "Savanna/Forest",
+      "latitude": -14.2835,
+      "longitude": -65.0427,
+      "fire_months": [
+        7,
+        8,
+        9,
+        10
+      ],
+      "events_2001_2022": 173
+    },
+    {
+      "region_id": "bra_mt",
+      "region_name": "Mato Grosso",
+      "country": "Brazil",
+      "continent": "South America",
+      "climate_zone": "Tropical/Cerrado",
+      "vegetation_type": "Cerrado Savanna",
+      "latitude": -12.0858,
+      "longitude": -56.1375,
+      "fire_months": [
+        7,
+        8,
+        9,
+        10
+      ],
+      "events_2001_2022": 159
+    },
+    {
+      "region_id": "col_meta",
+      "region_name": "Meta",
+      "country": "Colombia",
+      "continent": "South America",
+      "climate_zone": "Tropical",
+      "vegetation_type": "Llanos Savanna",
+      "latitude": 3.3374,
+      "longitude": -72.5802,
+      "fire_months": [
+        1,
+        2,
+        3,
+        7,
+        8,
+        9
+      ],
+      "events_2001_2022": 151
+    },
+    {
+      "region_id": "bra_pa",
+      "region_name": "Para",
+      "country": "Brazil",
+      "continent": "South America",
+      "climate_zone": "Tropical",
+      "vegetation_type": "Rainforest",
+      "latitude": -3.9991,
+      "longitude": -52.2071,
+      "fire_months": [
+        8,
+        9,
+        10
+      ],
+      "events_2001_2022": 171
+    }
+  ]
+}

@@ -13,7 +13,8 @@ One entry per step, added when the step is finished. Each entry answers the proj
 | 4 | 19 Dec | `fd58ace` | Chronological split, metrics, baselines |
 | 5 | 19 Dec | `0096c2d` | Model tuning, selection with significance test, model card |
 | EDA | 19 Dec | `f0413e5` | Explained EDA folder (`eda/`), 9 figures, rebuilt R script |
-| 6 | 19 Dec | see git log | Final test evaluation, leakage ladder, split demo, add-on tests |
+| 6 | 19 Dec | `a963c09` | Final test evaluation, leakage ladder, split demo, add-on tests |
+| 7 | 19 Dec | see git log | Prediction API: /model/info, /regions, /predict, /predict/region |
 
 ---
 
@@ -511,3 +512,56 @@ No add-on is significantly better than the core model:
 ```
 
 > **Defence line:** "With leaking columns my pipeline scores R² 0.99; with an honest random split, 0.09; honestly, on future years, about 0.05. I report the last one. It is small, it is significant on the test years but not on validation, and I can explain exactly why."
+
+---
+
+## Step 7: The prediction API
+
+**What and where. Clean architecture, one responsibility per layer.**
+
+| Module | Layer | Responsibility |
+|---|---|---|
+| `src/pyra/api/main.py` | Presentation | HTTP ↔ Python only: routes, status codes, CORS, model loaded once at startup (`lifespan`) |
+| `src/pyra/api/schemas.py` | Presentation | Pydantic request and response models: types, ranges, "date **or** day_of_year" |
+| `src/pyra/inference/predictor.py` | Application | `BurnAreaPredictor`: category checks, range warnings, region presets, 80 % range. **No web code**, so it is testable and reusable |
+| `src/pyra/training/serving_metadata.py` | Application | Builds `models/pyra_v1.serving.json`: 42 region presets and the uncertainty interval. Run automatically at the end of training |
+| `src/pyra/persistence/model_store.py` | Infrastructure | + `serving_metadata_path()` / `load_serving_metadata()` |
+| `docs/how_the_model_works.md` | Docs | **Inputs, a worked prediction step by step, the response fields, how to call it** |
+| `tests/test_api.py` | Quality | 14 tests with FastAPI's `TestClient` (99 in total). `httpx` added to `requirements-dev.txt` |
+
+**Endpoints.**
+
+| Endpoint | What it returns |
+|---|---|
+| `GET /health` | `{"status": "ok", "model_loaded": true}`. The API starts even without a model, and `/predict` then answers 503 with the command to fix it |
+| `GET /model/info` | The model card: inputs with reasons, excluded columns with reasons, training data, selection, **test result**, and a one-sentence `model_quality` |
+| `GET /regions` | 42 regions: landscape, typical location, months with recorded fires |
+| `POST /predict` | 6 raw inputs → estimate |
+| `POST /predict/region` | `region_id` + date → estimate (the landscape is filled in) |
+
+**The inputs (the question you asked).** The model uses **6 values known before a fire**: the date (or day of year), latitude, longitude, continent, climate zone and vegetation type. Each of the 42 regions has exactly one landscape, so in practice **a region and a date are enough**. `docs/how_the_model_works.md` follows one prediction (Attica, 8 August) through every step, from the 6 inputs to 8,956 ha.
+
+**Design decisions.**
+1. **The model is loaded once** (FastAPI `lifespan`), not on every request: loading takes about 100 ms, a prediction about 1 ms.
+2. **No duplicated preprocessing.** The API passes the raw inputs to the saved pipeline, which does the sin/cos, scaling and one-hot exactly as in training. A second copy of that logic in the API would sooner or later drift (*train/serve skew*).
+3. **Two levels of validation.**
+   - Pydantic rejects impossible requests (latitude 200, day 400, both or neither of date/day) with **422**.
+   - The predictor rejects unknown categories (**422**, listing the allowed values) and unknown regions (**404**).
+4. **Warnings, not errors, for extrapolation.** A request outside what the model has seen still gets an answer, labelled as an extrapolation: a location outside the training range, a month with no recorded fire in that region, or a landscape combination that never occurs.
+5. **An honest range with every estimate.** The interval comes from **years the model had not seen**: the chosen configuration is refitted on 2001–2020, and the errors on 2021–2022 are measured. 80 % of real fires fell between **0.09× and 18.5×** their estimate. The test years are not used to build it.
+6. **Quality shown with the answer.** Each response carries `model_quality` (the test result) and the `limitations`, so the dashboard cannot present the estimate as more than it is.
+7. **CORS** lets the dashboard (a different origin, `localhost:3000`) call the API. The origins are configurable with `PYRA_CORS_ORIGINS`.
+
+**Verified.**
+- `docker buildx bake --load` built both architectures.
+- `docker compose up` → healthy, `/predict/region` works, and the CORS preflight returns 200.
+- The same request gives **8,961.3 ha on arm64 and on amd64**.
+
+**Check it yourself.**
+
+```bash
+.venv/bin/uvicorn pyra.api.main:app --reload    # http://127.0.0.1:8000/docs
+.venv/bin/python -m pytest -q                   # 99 passed
+```
+
+> **Defence line:** "The API is a thin layer: validation with Pydantic, then the exact training pipeline loaded once. Every answer carries an 80 % range measured on unseen years, the model's measured quality and its limitations, so no user can mistake it for a forecast."

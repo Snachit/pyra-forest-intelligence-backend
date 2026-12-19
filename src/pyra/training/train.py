@@ -264,6 +264,10 @@ def main() -> None:
           f"| significantly better: {selection['beats_best_baseline']}")
     print(f"Saved: {model_path.name}, {card_path.name}; report: {REPORT_PATH.name}")
 
+    # The API also needs region presets and the uncertainty interval (built from 2001–2022 only).
+    from pyra.training import serving_metadata
+    serving_metadata.main()
+
 
 if __name__ == "__main__":
     main()

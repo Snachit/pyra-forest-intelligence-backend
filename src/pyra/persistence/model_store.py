@@ -76,3 +76,16 @@ def update_card(card: dict, version: str = DEFAULT_VERSION, models_dir: Path = c
         raise ModelNotFoundError(f"No model card '{version}' in {models_dir}.")
     card_path.write_text(json.dumps(card, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return card_path
+
+
+def serving_metadata_path(version: str = DEFAULT_VERSION, models_dir: Path = config.MODELS_DIR) -> Path:
+    """Region presets and uncertainty interval used by the API (built by training.serving_metadata)."""
+    return models_dir / f"{version}.serving.json"
+
+
+def load_serving_metadata(version: str = DEFAULT_VERSION, models_dir: Path = config.MODELS_DIR) -> dict:
+    path = serving_metadata_path(version, models_dir)
+    if not path.is_file():
+        raise ModelNotFoundError(f"No serving metadata '{path.name}' in {models_dir}. "
+                                 "Build it with: python -m pyra.training.serving_metadata")
+    return json.loads(path.read_text(encoding="utf-8"))

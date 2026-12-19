@@ -2,7 +2,7 @@
 
 > I set out to predict wildfire burned area **before ignition**. My audit showed that the most predictive columns leak the answer and that the dataset is very likely synthetic. So PYRA is built as a **leakage-free, time-validated** ML pipeline and API that reports honestly what can and cannot be predicted.
 
-**Status (19 Dec 2026):** audits complete · model trained and evaluated on the test years · prediction API next · API planned. See [`docs/workmap.md`](docs/workmap.md) for the plan and [`docs/build_log.md`](docs/build_log.md) for what each step built and why.
+**Status (19 Dec 2026):** audits complete · prediction API done · dashboard integration next · API planned. See [`docs/workmap.md`](docs/workmap.md) for the plan and [`docs/build_log.md`](docs/build_log.md) for what each step built and why.
 
 ---
 
@@ -33,6 +33,7 @@
 | [`reports/dataset_provenance.md`](reports/dataset_provenance.md) | Origin, authenticity evidence, measurement timing, suspicious records |
 | [`reports/split_and_baselines.md`](reports/split_and_baselines.md) | Chronological split and baseline scores (generated) |
 | [`reports/model_selection.md`](reports/model_selection.md) | Tuned candidates vs baselines on 2021–2022, with bootstrap intervals (generated) |
+| [`docs/how_the_model_works.md`](docs/how_the_model_works.md) | **The model's inputs, a worked prediction step by step, and how to call the API** |
 | [`reports/final_evaluation.md`](reports/final_evaluation.md) | **Final result** on the untouched test years 2023–2026 (generated) |
 | [`reports/experiments.md`](reports/experiments.md) | Leakage ladder, random vs by-year split, add-on features (generated) |
 | [`investigations/provenance_checks.py`](investigations/provenance_checks.py) | Read-only script reproducing the provenance numbers |
@@ -45,7 +46,11 @@
 ├── eda/               # the EDA explained: 6 chapters, figures, rebuilt R script
 ├── experiments/       # deliberate rule-breaking demos (leakage, random split); never imported by src/
 ├── src/pyra/
-│   ├── api/main.py        # FastAPI app (skeleton: / and /health)
+│   ├── api/
+│   │   ├── main.py        # FastAPI app: /, /health, /model/info, /regions, /predict, /predict/region
+│   │   └── schemas.py     # Pydantic request/response models
+│   ├── inference/
+│   │   └── predictor.py   # prediction use case (checks, warnings, 80 % range), no web code
 │   ├── config.py          # paths (anchored on the code, PYRA_DATA_PATH override) + experiment settings
 │   ├── domain/
 │   │   └── feature_policy.py  # role of every column (core / ablation / split / excluded) + reason
@@ -120,6 +125,8 @@ docker buildx bake --load        # build linux/amd64 + linux/arm64
 ```
 
 The dataset (`./Data`, read-only) and models (`./models`) are mounted, not baked into the image.
+Train once locally (`python -m pyra.training.train`) so `models/pyra_v1.joblib` exists before starting the container.
+The dashboard origin allowed by CORS is set with `PYRA_CORS_ORIGINS` (default `http://localhost:3000`).
 
 Reproduce the provenance checks (works from any directory):
 
