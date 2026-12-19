@@ -1,0 +1,40 @@
+{
+  "run_id": "20261219-190011_experiments",
+  "kind": "experiments",
+  "time_utc": "2026-12-19T19:00:11+00:00",
+  "git_commit": "9442374-dirty",
+  "data_sha256": "c2daba4a11ef61f6ce0ca8f729624cbf620b316ccfeee32b9dff3c3604b8222c",
+  "versions": {
+    "pyra": "0.1.0",
+    "python": "3.15.2",
+    "scikit-learn": "1.10.0",
+    "pandas": "3.1.2"
+  },
+  "params": {
+    "train_years": [
+      2001,
+      2020
+    ],
+    "validation_years": [
+      2021,
+      2022
+    ]
+  },
+  "metrics": {
+    "leakage_ladder_r2_log": {
+      "Honest: pre-ignition only (PYRA)": -0.008596063722701386,
+      "+ hindsight: anomaly-season flag": 0.08913598752061913,
+      "+ during the fire: FRP, duration": 0.4785868364004999,
+      "+ after the fire: severity, evacuations, structures": 0.780006647599849,
+      "+ emissions (area × factor)": 0.99047887788118
+    },
+    "random_cv_r2_log": 0.09206259840534425,
+    "random_model_later_years_r2_log": -0.1782382473675188
+  },
+  "tables": [
+    "add_on_features.csv",
+    "leakage_ladder.csv",
+    "split_comparison.csv"
+  ],
+  "notes": ""
+}

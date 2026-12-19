@@ -88,3 +88,71 @@ def horizontal_bars(labels, values, path: Path, title: str, xlabel: str, highlig
     ax.grid(axis="y", visible=False)
     fig.savefig(path)
     plt.close(fig)
+
+
+def confusion_heatmap(confusion: pd.DataFrame, path: Path, title: str) -> None:
+    """Row-normalised size-class confusion matrix (one blue ramp), counts written in each cell."""
+    plt = _pyplot()
+    counts = confusion.to_numpy()
+    shares = counts / np.maximum(counts.sum(axis=1, keepdims=True), 1)
+    short = ["Small\n<1k ha", "Medium\n1k–10k", "Large\n10k–50k", "Very large\n>50k"]
+    fig, ax = plt.subplots(figsize=(5.8, 4.6))
+    image = ax.imshow(shares, cmap="Blues", vmin=0, vmax=1)
+    for i in range(counts.shape[0]):
+        for j in range(counts.shape[1]):
+            ax.text(j, i, f"{counts[i, j]:,}\n{shares[i, j]:.0%}", ha="center", va="center", fontsize=8,
+                    color="white" if shares[i, j] > 0.55 else TEXT)
+    ax.set_xticks(range(4), short)
+    ax.set_yticks(range(4), short)
+    ax.set(xlabel="Predicted size class", ylabel="Actual size class", title=title)
+    ax.grid(False)
+    fig.colorbar(image, ax=ax, fraction=0.046, pad=0.04, label="share of the actual class")
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def train_vs_validation_curves(panels: list[dict], path: Path, title: str) -> None:
+    """
+    One panel per model: training error and cross-validated error against one setting.
+    panels: [{"name", "x_label", "x": [...], "train": [...], "cv": [...], "chosen": x, "baseline": float}]
+    """
+    plt = _pyplot()
+    fig, axes = plt.subplots(1, len(panels), figsize=(4.1 * len(panels), 3.6), sharey=True)
+    for ax, panel in zip(np.atleast_1d(axes), panels):
+        positions = np.arange(len(panel["x"]))
+        ax.plot(positions, panel["train"], color=MODEL_COLOUR, linewidth=2, marker="o", markersize=5,
+                label="training error")
+        ax.plot(positions, panel["cv"], color=BASELINE_COLOUR, linewidth=2, marker="o", markersize=5,
+                label="validation error (CV)")
+        ax.axhline(panel["baseline"], color=TEXT_2, linewidth=0.8, linestyle=":")
+        ax.text(positions[-1], panel["baseline"] + 0.01, "baseline", color=TEXT_2, ha="right", va="bottom")
+        chosen = panel["x"].index(panel["chosen"])
+        ax.axvline(chosen, color=TEXT_2, linewidth=0.8, linestyle="--")
+        ax.text(chosen, min(panel["train"]) - 0.02, " chosen", color=TEXT_2,
+                va="top")
+        ax.set_xticks(positions, [str(x) for x in panel["x"]])
+        ax.set(title=panel["name"], xlabel=panel["x_label"])
+    np.atleast_1d(axes)[0].set_ylabel("rmse_log (lower is better)")
+    np.atleast_1d(axes)[0].legend(loc="lower left")
+    fig.suptitle(title, x=0.01, ha="left", fontweight="bold", fontsize=10, y=1.03)
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def learning_curves(panels: list[dict], path: Path, title: str) -> None:
+    """panels: [{"name", "sizes": [...], "train": [...], "cv": [...], "baseline": float}]"""
+    plt = _pyplot()
+    fig, axes = plt.subplots(1, len(panels), figsize=(4.6 * len(panels), 3.6), sharey=True)
+    for ax, panel in zip(np.atleast_1d(axes), panels):
+        ax.plot(panel["sizes"], panel["train"], color=MODEL_COLOUR, linewidth=2, marker="o", markersize=5,
+                label="training error")
+        ax.plot(panel["sizes"], panel["cv"], color=BASELINE_COLOUR, linewidth=2, marker="o", markersize=5,
+                label="validation error (CV)")
+        ax.axhline(panel["baseline"], color=TEXT_2, linewidth=0.8, linestyle=":")
+        ax.text(panel["sizes"][-1], panel["baseline"] + 0.01, "baseline", color=TEXT_2, ha="right", va="bottom")
+        ax.set(title=panel["name"], xlabel="training events")
+    np.atleast_1d(axes)[0].set_ylabel("rmse_log (lower is better)")
+    np.atleast_1d(axes)[0].legend(loc="lower right")
+    fig.suptitle(title, x=0.01, ha="left", fontweight="bold", fontsize=10, y=1.03)
+    fig.savefig(path)
+    plt.close(fig)

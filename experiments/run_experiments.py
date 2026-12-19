@@ -33,6 +33,7 @@ from pyra.training.dataset import load_modelling_dataset
 from pyra.training.models import build_model, candidate_models
 from pyra.training.split import chronological_split
 from pyra.training.train import RMSE_LOG_SCORER, tune
+from pyra.tracking.run_log import log_run
 
 REPORT_PATH = config.REPORTS_DIR / "experiments.md"
 FIGURES_DIR = config.REPORTS_DIR / "figures"
@@ -243,7 +244,14 @@ def main() -> None:
                           "Adding information unavailable before ignition inflates the score",
                           "r2_log on validation years 2021–2022")
     REPORT_PATH.write_text(build_report(ladder, splits, add_ons), encoding="utf-8")
-    print(f"Report: {REPORT_PATH.name}")
+    run_id = log_run("experiments", params={"train_years": config.TRAIN_YEARS,
+                                            "validation_years": config.VALIDATION_YEARS},
+                     metrics={"leakage_ladder_r2_log": dict(zip(ladder["step"], ladder["r2_log"])),
+                              "random_cv_r2_log": float(splits["r2_log"].iloc[0]),
+                              "random_model_later_years_r2_log": float(splits["r2_log"].iloc[1])},
+                     tables={"leakage_ladder": ladder, "split_comparison": splits.astype({"chosen settings": str}),
+                             "add_on_features": add_ons})
+    print(f"Report: {REPORT_PATH.name}; run logged as runs/{run_id}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,4 @@
+model,chosen settings,train_rmse_log,cv_rmse_log,validation_rmse_log,gap,excess_gap,diagnosis
+ridge,alpha=10.0,1.948417434786024,2.1623298635267187,2.038109831037195,0.21391242874069483,-0.009396115940460525,"no overfitting; only slightly better than the baseline → underfitting by lack of signal: the limit is the data, not the model"
+random_forest,"max_features=sqrt, min_samples_leaf=50",1.930680470108339,2.159480451124776,2.0453600344071825,0.22879998101643695,0.0054914363352815965,"no overfitting; only slightly better than the baseline → underfitting by lack of signal: the limit is the data, not the model"
+xgboost,"learning_rate=0.03, max_depth=2, min_child_weight=50",1.932785821626733,2.154084044020428,2.0433254549756956,0.2212982223936948,-0.002010322287460564,"no overfitting; only slightly better than the baseline → underfitting by lack of signal: the limit is the data, not the model"

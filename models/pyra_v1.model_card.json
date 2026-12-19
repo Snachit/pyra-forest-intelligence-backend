@@ -304,6 +304,7 @@
   },
   "test_evaluation": {
     "evaluated_at": "2026-12-19T18:36:08+00:00",
+    "report_regenerated_at": "2026-12-19T18:59:17+00:00",
     "years": [
       2023,
       2026
@@ -339,6 +340,11 @@
       -0.02065934262133526
     ],
     "beats_baseline": true,
+    "size_classes": {
+      "exact_class_rate": 0.3739130434782609,
+      "within_one_class_rate": 0.8336956521739131,
+      "classes_ever_predicted": 2
+    },
     "note": "Evaluated once on years never used for training or selection."
   }
 }

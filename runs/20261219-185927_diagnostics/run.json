@@ -1,0 +1,83 @@
+{
+  "run_id": "20261219-185927_diagnostics",
+  "kind": "diagnostics",
+  "time_utc": "2026-12-19T18:59:27+00:00",
+  "git_commit": "9442374-dirty",
+  "data_sha256": "c2daba4a11ef61f6ce0ca8f729624cbf620b316ccfeee32b9dff3c3604b8222c",
+  "versions": {
+    "pyra": "0.1.0",
+    "python": "3.15.2",
+    "scikit-learn": "1.10.0",
+    "pandas": "3.1.2"
+  },
+  "params": {
+    "train_years": [
+      2001,
+      2020
+    ],
+    "validation_years": [
+      2021,
+      2022
+    ],
+    "grids": {
+      "ridge": {
+        "model__alpha": [
+          0.1,
+          1.0,
+          10.0,
+          100.0
+        ]
+      },
+      "random_forest": {
+        "model__min_samples_leaf": [
+          10,
+          50,
+          200
+        ],
+        "model__max_features": [
+          "sqrt",
+          0.5
+        ]
+      },
+      "xgboost": {
+        "model__learning_rate": [
+          0.03,
+          0.1
+        ],
+        "model__max_depth": [
+          2,
+          4,
+          6
+        ],
+        "model__min_child_weight": [
+          10,
+          50
+        ]
+      }
+    }
+  },
+  "metrics": {
+    "baseline_cv_rmse_log": 2.215115889661067,
+    "baseline_train_rmse_log": 1.9918073449799116,
+    "selected": "ridge",
+    "ridge_train_rmse_log": 1.948417434786024,
+    "ridge_cv_rmse_log": 2.1623298635267187,
+    "ridge_validation_rmse_log": 2.038109831037195,
+    "random_forest_train_rmse_log": 1.930680470108339,
+    "random_forest_cv_rmse_log": 2.159480451124776,
+    "random_forest_validation_rmse_log": 2.0453600344071825,
+    "xgboost_train_rmse_log": 1.932785821626733,
+    "xgboost_cv_rmse_log": 2.154084044020428,
+    "xgboost_validation_rmse_log": 2.0433254549756956,
+    "validation_exact_class_rate": 0.37145855194123817,
+    "validation_within_one_class_rate": 0.8069254984260231,
+    "validation_classes_ever_predicted": 2
+  },
+  "tables": [
+    "all_settings.csv",
+    "baseline_folds.csv",
+    "confusion_validation.csv",
+    "fit_diagnosis.csv"
+  ],
+  "notes": ""
+}

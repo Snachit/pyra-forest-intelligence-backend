@@ -1,0 +1,59 @@
+{
+  "run_id": "20261219-185917_final_evaluation",
+  "kind": "final_evaluation",
+  "time_utc": "2026-12-19T18:59:17+00:00",
+  "git_commit": "9442374-dirty",
+  "data_sha256": "c2daba4a11ef61f6ce0ca8f729624cbf620b316ccfeee32b9dff3c3604b8222c",
+  "versions": {
+    "pyra": "0.1.0",
+    "python": "3.15.2",
+    "scikit-learn": "1.10.0",
+    "pandas": "3.1.2"
+  },
+  "params": {
+    "model_version": "pyra_v1",
+    "test_years": [
+      2023,
+      2026
+    ],
+    "selected_model": "ridge",
+    "hyperparameters": {
+      "alpha": 10.0
+    }
+  },
+  "metrics": {
+    "model_rmse_log": 2.050602584127047,
+    "model_mae_log": 1.6296069190055116,
+    "model_r2_log": 0.04710335383652042,
+    "model_within_factor_2": 0.27554347826086956,
+    "model_within_factor_10": 0.7391304347826086,
+    "model_median_ae_ha": 7793.81383603688,
+    "model_mae_ha": 106482.86120232224,
+    "model_rmse_ha": 1027285.6707013226,
+    "model_r2_ha": -0.009312357216825218,
+    "model_bias_log": -0.2277923735144246,
+    "baseline_rmse_log": 2.11443755960866,
+    "baseline_mae_log": 1.6806212813054606,
+    "baseline_r2_log": -0.013147150314895883,
+    "baseline_within_factor_2": 0.27119565217391306,
+    "baseline_within_factor_10": 0.7271739130434782,
+    "baseline_median_ae_ha": 7316.718001149625,
+    "baseline_mae_ha": 107026.01991948024,
+    "baseline_rmse_ha": 1027640.5589372506,
+    "baseline_r2_ha": -0.010009835947878631,
+    "baseline_bias_log": -0.2408653981519319,
+    "difference_rmse_log": -0.06383497548161277,
+    "difference_95ci": [
+      -0.11400350601472752,
+      -0.02065934262133526
+    ],
+    "test_exact_class_rate": 0.3739130434782609,
+    "test_within_one_class_rate": 0.8336956521739131,
+    "test_classes_ever_predicted": 2
+  },
+  "tables": [
+    "confusion_test.csv",
+    "metrics_by_group.csv"
+  ],
+  "notes": "Same saved model as the first evaluation; no decision taken from the test years."
+}

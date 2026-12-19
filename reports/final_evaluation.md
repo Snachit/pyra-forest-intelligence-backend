@@ -65,6 +65,30 @@ Groups with fewer than 30 events are not shown.
 
 ![Error by subgroup](figures/test_error_by_group.png)
 
+## Size-class confusion matrix
+
+Fire sizes grouped with the dataset's own thresholds (1,000 / 10,000 / 50,000 ha); rows = real class,
+columns = predicted class (row percentages in brackets).
+
+| actual ↓ / predicted → | Small | Medium | Large | Very large | total |
+|---|---:|---:|---:|---:|---:|
+| **Small (< 1,000 ha)** | 0 (0%) | 217 (86%) | 34 (14%) | 0 (0%) | 251 |
+| **Medium (1,000–10,000 ha)** | 0 (0%) | 564 (82%) | 123 (18%) | 0 (0%) | 687 |
+| **Large (10,000–50,000 ha)** | 0 (0%) | 360 (74%) | 124 (26%) | 0 (0%) | 484 |
+| **Very large (> 50,000 ha)** | 0 (0%) | 272 (65%) | 146 (35%) | 0 (0%) | 418 |
+
+![Confusion matrix](figures/test_confusion_matrix.png)
+
+| | PYRA model | baseline |
+|---|---:|---:|
+| exact class | 37.4% | 37.3% |
+| within one class | 83.4% | 77.3% |
+| classes ever predicted (of 4) | 2 | 1 |
+
+Every row has almost the same distribution: whatever the real size of a fire, the model predicts
+"Medium" or "Large". It knows the typical size of a place and season; it cannot tell which fire will stay
+small and which will explode.
+
 ## How to read this
 
 1. **The gain comes from regions with a history of huge fires.** In the test years, exceptional seasons

@@ -34,6 +34,8 @@ from pyra.evaluation import plots
 from pyra.evaluation.metrics import regression_metrics
 from pyra.evaluation.report import markdown_table
 from pyra.evaluation.significance import bootstrap_rmse_log_difference, region_year_groups
+from pyra.evaluation.size_classes import class_summary, confusion_markdown, size_confusion
+from pyra.tracking.run_log import log_run
 from pyra.persistence.model_store import load_model, update_card
 from pyra.training.baselines import GlobalBaseline
 from pyra.training.dataset import load_modelling_dataset
@@ -124,7 +126,8 @@ def evaluate() -> dict:
             test[target].to_numpy()[mask], predictions["PYRA model"][mask],
             predictions["Baseline"][mask], groups.to_numpy()[mask])
 
-    return {"card": card, "test": test, "predictions": predictions, "table": table,
+    confusion = {name: size_confusion(test[target], prediction) for name, prediction in predictions.items()}
+    return {"card": card, "test": test, "predictions": predictions, "table": table, "confusion": confusion,
             "significance": significance, "baseline_name": baseline_name,
             "prediction_range_ha": (float(predictions["PYRA model"].min()),
                                     float(predictions["PYRA model"].max()))}
@@ -140,7 +143,9 @@ def write_figures(result: dict) -> list[str]:
     shown = table[~table["group"].str.startswith(("Year ", "Continent: Europe/"))]
     plots.error_by_group(shown, FIGURES_DIR / "test_error_by_group.png",
                          "Test error per subgroup, model vs baseline (lower is better)")
-    return ["test_predicted_vs_actual.png", "test_error_by_group.png"]
+    plots.confusion_heatmap(result["confusion"]["PYRA model"], FIGURES_DIR / "test_confusion_matrix.png",
+                            "Size classes, test years 2023–2026 (PYRA model)")
+    return ["test_predicted_vs_actual.png", "test_error_by_group.png", "test_confusion_matrix.png"]
 
 
 def build_report(result: dict, figures: list[str]) -> str:
@@ -175,6 +180,8 @@ def build_report(result: dict, figures: list[str]) -> str:
     anomaly_bias = table[(table["group"] == "Anomaly region-years")
                          & (table["predictor"] == "PYRA model")]["bias_log"].iloc[0]
     anomaly_factor = float(np.exp(-anomaly_bias))
+    model_classes = class_summary(result["confusion"]["PYRA model"])
+    base_classes = class_summary(result["confusion"]["Baseline"])
     verdict = "is" if overall["ci_high"] < 0 else "is **not**"
     return f"""# PYRA: Final evaluation on the test years (step 6)
 
@@ -220,6 +227,25 @@ Groups with fewer than {MIN_GROUP_SIZE} events are not shown.
 
 ![Error by subgroup](figures/{figures[1]})
 
+## Size-class confusion matrix
+
+Fire sizes grouped with the dataset's own thresholds (1,000 / 10,000 / 50,000 ha); rows = real class,
+columns = predicted class (row percentages in brackets).
+
+{confusion_markdown(result['confusion']['PYRA model'])}
+
+![Confusion matrix](figures/{figures[2]})
+
+| | PYRA model | baseline |
+|---|---:|---:|
+| exact class | {model_classes['exact_class_rate']:.1%} | {base_classes['exact_class_rate']:.1%} |
+| within one class | {model_classes['within_one_class_rate']:.1%} | {base_classes['within_one_class_rate']:.1%} |
+| classes ever predicted (of 4) | {model_classes['classes_ever_predicted']} | {base_classes['classes_ever_predicted']} |
+
+Every row has almost the same distribution: whatever the real size of a fire, the model predicts
+"Medium" or "Large". It knows the typical size of a place and season; it cannot tell which fire will stay
+small and which will explode.
+
 ## How to read this
 
 1. **The gain comes from regions with a history of huge fires.** In the test years, exceptional seasons
@@ -243,8 +269,12 @@ def record_in_card(result: dict) -> None:
     card = result["card"]
     overall = result["table"][result["table"]["group"] == "All test events"].set_index("predictor")
     s = result["significance"]["All test events"]
+    previous = card.get("test_evaluation", {})
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     card["test_evaluation"] = {
-        "evaluated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        # first time the test years were scored; later runs only regenerate the report (same model, same numbers)
+        "evaluated_at": previous.get("evaluated_at", now),
+        "report_regenerated_at": now,
         "years": list(config.TEST_YEARS),
         "rows": int(len(result["test"])),
         "model": {k: float(v) for k, v in overall.loc["PYRA model"].drop(["group", "n"]).items()},
@@ -252,6 +282,7 @@ def record_in_card(result: dict) -> None:
         "difference_rmse_log": s["difference"],
         "difference_95ci": [s["ci_low"], s["ci_high"]],
         "beats_baseline": bool(s["ci_high"] < 0),
+        "size_classes": class_summary(result["confusion"]["PYRA model"]),
         "note": "Evaluated once on years never used for training or selection.",
     }
     update_card(card)
@@ -262,6 +293,20 @@ def main() -> None:
     figures = write_figures(result)
     REPORT_PATH.write_text(build_report(result, figures), encoding="utf-8")
     record_in_card(result)
+    overall = result["significance"]["All test events"]
+    run_id = log_run(
+        "final_evaluation",
+        params={"model_version": result["card"]["model_version"], "test_years": config.TEST_YEARS,
+                "selected_model": result["card"]["selected_model"],
+                "hyperparameters": result["card"]["hyperparameters"]},
+        metrics={**{f"model_{k}": v for k, v in result["card"]["test_evaluation"]["model"].items()},
+                 **{f"baseline_{k}": v for k, v in result["card"]["test_evaluation"]["baseline"].items()},
+                 "difference_rmse_log": overall["difference"],
+                 "difference_95ci": [overall["ci_low"], overall["ci_high"]],
+                 **{f"test_{k}": v for k, v in class_summary(result["confusion"]["PYRA model"]).items()}},
+        tables={"metrics_by_group": result["table"],
+                "confusion_test": result["confusion"]["PYRA model"].reset_index()},
+        notes="Same saved model as the first evaluation; no decision taken from the test years.")
 
     table = result["table"]
     shown = table[table["group"].isin(["All test events", "Normal region-years", "Anomaly region-years",
@@ -270,7 +315,7 @@ def main() -> None:
           .round(3).to_string(index=False))
     for name, s in result["significance"].items():
         print(f"{name:22s} diff {s['difference']:+.3f}  95% CI [{s['ci_low']:+.3f}, {s['ci_high']:+.3f}]")
-    print(f"Report: {REPORT_PATH.name}; figures: {', '.join(figures)}; model card updated")
+    print(f"Report: {REPORT_PATH.name}; figures: {', '.join(figures)}; model card updated; run logged as runs/{run_id}")
 
 
 if __name__ == "__main__":

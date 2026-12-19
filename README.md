@@ -34,6 +34,8 @@
 | [`reports/split_and_baselines.md`](reports/split_and_baselines.md) | Chronological split and baseline scores (generated) |
 | [`reports/model_selection.md`](reports/model_selection.md) | Tuned candidates vs baselines on 2021–2022, with bootstrap intervals (generated) |
 | [`docs/how_the_model_works.md`](docs/how_the_model_works.md) | **The model's inputs, a worked prediction step by step, and how to call the API** |
+| [`docs/how_to_test.md`](docs/how_to_test.md) | **How everything is tested, and how the model was chosen without over/underfitting** |
+| [`reports/model_diagnostics.md`](reports/model_diagnostics.md) | Training vs validation error for all 22 settings, validation and learning curves, confusion matrix (generated) |
 | [`reports/final_evaluation.md`](reports/final_evaluation.md) | **Final result** on the untouched test years 2023–2026 (generated) |
 | [`reports/experiments.md`](reports/experiments.md) | Leakage ladder, random vs by-year split, add-on features (generated) |
 | [`investigations/provenance_checks.py`](investigations/provenance_checks.py) | Read-only script reproducing the provenance numbers |
@@ -45,10 +47,12 @@
 ├── Data/              # dataset location (CSV not committed)
 ├── eda/               # the EDA explained: 6 chapters, figures, rebuilt R script
 ├── experiments/       # deliberate rule-breaking demos (leakage, random split); never imported by src/
+├── runs/              # run log: one folder per training / diagnostics / evaluation / experiment run
 ├── src/pyra/
 │   ├── api/
 │   │   ├── main.py        # FastAPI app: /, /health, /model/info, /regions, /predict, /predict/region
 │   │   └── schemas.py     # Pydantic request/response models
+│   ├── tracking/run_log.py # experiment log (runs/)
 │   ├── inference/
 │   │   └── predictor.py   # prediction use case (checks, warnings, 80 % range), no web code
 │   ├── config.py          # paths (anchored on the code, PYRA_DATA_PATH override) + experiment settings
@@ -71,6 +75,8 @@
 │   │   ├── metrics.py         # log-scale, factor-of-2/10 and hectare metrics
 │   │   ├── significance.py    # cluster bootstrap (is a difference real?)
 │   │   ├── final_evaluation.py# step-6 use case: one evaluation on the test years
+│   │   ├── diagnostics.py     # over/underfitting: train vs CV error, validation + learning curves
+│   │   ├── size_classes.py    # size-class confusion matrix for a regression model
 │   │   ├── plots.py           # report figures (matplotlib, dev only)
 │   │   └── report.py          # Markdown table helper
 │   └── persistence/
@@ -112,6 +118,7 @@ python -m pyra.training.run_baselines   # split summary + baseline scores
 python -m pyra.training.train           # tune, select and save the model (~12 s)
 python -m pyra.evaluation.final_evaluation   # one evaluation on the test years
 python experiments/run_experiments.py   # leakage / split / add-on experiments
+python -m pyra.evaluation.diagnostics   # over/underfitting diagnostics
 python -m pytest -q
 ```
 

@@ -40,6 +40,7 @@ DATA_DIR = BACKEND_ROOT / "Data"
 DEFAULT_DATA_PATH = DATA_DIR / "wildfire_events.csv"
 MODELS_DIR = BACKEND_ROOT / "models"
 REPORTS_DIR = BACKEND_ROOT / "reports"
+RUNS_DIR = BACKEND_ROOT / "runs"          # experiment log (one folder per run)
 
 DATA_PATH_ENV_VAR = "PYRA_DATA_PATH"
 

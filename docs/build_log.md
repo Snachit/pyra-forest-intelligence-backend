@@ -14,7 +14,8 @@ One entry per step, added when the step is finished. Each entry answers the proj
 | 5 | 19 Dec | `0096c2d` | Model tuning, selection with significance test, model card |
 | EDA | 19 Dec | `f0413e5` | Explained EDA folder (`eda/`), 9 figures, rebuilt R script |
 | 6 | 19 Dec | `a963c09` | Final test evaluation, leakage ladder, split demo, add-on tests |
-| 7 | 19 Dec | see git log | Prediction API: /model/info, /regions, /predict, /predict/region |
+| 7 | 19 Dec | `9442374` | Prediction API: /model/info, /regions, /predict, /predict/region |
+| 6b | 19 Dec | see git log | Run log, over/underfit diagnostics, size-class confusion matrices, testing guide |
 
 ---
 
@@ -565,3 +566,48 @@ No add-on is significantly better than the core model:
 ```
 
 > **Defence line:** "The API is a thin layer: validation with Pydantic, then the exact training pipeline loaded once. Every answer carries an 80 % range measured on unseen years, the model's measured quality and its limitations, so no user can mistake it for a forecast."
+
+---
+
+## Step 6b: Run log, over/underfitting diagnostics, confusion matrix, testing guide
+
+You asked how to test the models, whether runs and metrics are logged, and for a confusion matrix, so you can explain how the model was chosen without over- or underfitting.
+
+| Module | Layer | Responsibility |
+|---|---|---|
+| `src/pyra/tracking/run_log.py` | Infrastructure | **Run log** `runs/`: one folder per run (params, metrics, git commit, data SHA, versions, CSV tables) plus `runs.jsonl` |
+| `src/pyra/evaluation/diagnostics.py` | Evaluation | Training vs CV error for the 22 settings, validation and learning curves, fit diagnosis, validation confusion matrix |
+| `src/pyra/evaluation/size_classes.py` | Evaluation | Regression "confusion matrix": 4 size classes (1k / 10k / 50k ha) |
+| `final_evaluation.py`, `train.py`, `experiments/` | | now also write to the run log; the test report gains a confusion matrix |
+| `docs/how_to_test.md` | Docs | **The 5 levels of testing, and the model-choice story** |
+| `tests/test_model_behaviour.py`, `tests/test_run_log_and_size_classes.py` | Quality | 11 new tests (110 in total) |
+
+**Testing has five levels.** Each answers a different question:
+1. **code**: unit tests;
+2. **model behaviour**: properties true for any input;
+3. **model choice**: CV, train vs validation error;
+4. **final performance**: evaluated once on the test years;
+5. **service**: API and Docker.
+
+**The overfitting trap we avoided in the diagnosis.** The first version said "all three models overfit": CV error was about 0.22 above training error. The **baseline**, a constant that cannot overfit, has the *same* gap, all of it from the 2019–2020 folds (exceptional years). That gap is a change between years, not overfitting. The correct measure is the **excess gap** (model gap − baseline gap):
+
+| Setting | Excess gap | |
+|---|---:|---|
+| XGBoost depth 6, learning rate 0.1 | **+0.51** | overfits strongly (training error 1.52 vs CV 2.25), rejected |
+| Random Forest leaf 10 | +0.14 / +0.23 | overfits, rejected |
+| **The three chosen settings** | **−0.01 to +0.005** | no overfitting |
+
+**Diagnosis: underfitting from lack of signal, not from a model that is too simple.**
+- The chosen models beat the baseline by only about 0.05 in CV.
+- The learning curves flatten.
+- More complex settings only overfit.
+
+The remedy would be better inputs, not a bigger model.
+
+**The confusion matrix (test years).** The model never predicts "Small" or "Very large". There is still a slight gradient: real very large fires are predicted "Large" 35 % of the time, small ones 14 %. Exact class 37.4 % (baseline 37.3 %), within one class 83.4 % (baseline 77.3 %).
+
+**Behaviour test discovery.** If unexpected columns (severity, emissions) are passed to the raw saved pipeline, it **refuses** with an error rather than using them. The predictor used by the API keeps only the 6 inputs. A test now locks in both behaviours.
+
+**Not retrained.** `return_train_score=True` and run logging were added to training for future runs. The saved model was **not** retrained, so the evaluated model stays exactly the same. The final-evaluation report was regenerated (deterministic, identical numbers) to add the confusion matrix. The card keeps the date of the first evaluation and adds `report_regenerated_at`.
+
+> **Defence line:** "I chose settings by time-ordered CV error, never training error. The diagnostics show the flexible settings overfit, with an excess gap of up to +0.51, and the chosen ones don't. The remaining weakness is underfitting due to lack of signal: the learning curves are flat, so a bigger model wouldn't help, only better inputs would."

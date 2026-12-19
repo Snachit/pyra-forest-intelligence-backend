@@ -63,6 +63,7 @@ def tune(candidate: Candidate, train: pd.DataFrame, inputs: list[str]) -> GridSe
         cv=expanding_window_folds(train["year"]),
         n_jobs=-1,
         refit=True,
+        return_train_score=True,   # training error too, to diagnose over/underfitting
     )
     return search.fit(train[inputs], train[config.TARGET_COLUMN])
 
@@ -263,6 +264,15 @@ def main() -> None:
           f"{selection['difference_rmse_log']:+.3f} rmse_log, 95% CI [{low:+.3f}, {high:+.3f}] "
           f"| significantly better: {selection['beats_best_baseline']}")
     print(f"Saved: {model_path.name}, {card_path.name}; report: {REPORT_PATH.name}")
+
+    from pyra.tracking.run_log import log_run
+    cv_tables = {f"cv_results_{name}": pd.DataFrame(search.cv_results_).drop(columns="params")
+                 for name, search in searches.items()}
+    run_id = log_run("train", params={"grids": {c.name: c.param_grid for c in candidate_models()},
+                                      "inputs": inputs, "fit_years": card["training_data"]["years"]},
+                     metrics={**selection, "tuning_seconds": seconds},
+                     tables={"validation_comparison": comparison, **cv_tables})
+    print(f"Run logged as runs/{run_id}")
 
     # The API also needs region presets and the uncertainty interval (built from 2001–2022 only).
     from pyra.training import serving_metadata

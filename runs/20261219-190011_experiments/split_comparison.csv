@@ -1,0 +1,4 @@
+evaluation,tuned with,chosen settings,rmse_log,r2_log
+Random 5-fold CV inside 2001–2020,random folds,"{'learning_rate': 0.03, 'max_depth': 4, 'min_child_weight': 10}",1.9648187053122064,0.09206259840534425
+Same model on the later years 2021–2022,random folds,"{'learning_rate': 0.03, 'max_depth': 4, 'min_child_weight': 10}",2.2084901626323963,-0.1782382473675188
+Time-ordered model on 2021–2022,time-ordered folds,"{'learning_rate': 0.03, 'max_depth': 2, 'min_child_weight': 50}",2.112245549210865,-0.07778214745788747
