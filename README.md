@@ -28,6 +28,7 @@
 
 | Report | Content |
 |---|---|
+| [`eda/`](eda/README.md) | **Start here:** the EDA explained in 6 short chapters with figures, including what was cleaned and why |
 | [`reports/dataset_audit.md`](reports/dataset_audit.md) | Columns, quality, target distribution, leakage classification, split strategy |
 | [`reports/dataset_provenance.md`](reports/dataset_provenance.md) | Origin, authenticity evidence, measurement timing, suspicious records |
 | [`reports/split_and_baselines.md`](reports/split_and_baselines.md) | Chronological split and baseline scores (generated) |
