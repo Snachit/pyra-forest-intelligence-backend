@@ -2,7 +2,7 @@
 
 > I set out to predict wildfire burned area **before ignition**. My audit showed that the most predictive columns leak the answer and that the dataset is very likely synthetic. So PYRA is built as a **leakage-free, time-validated** ML pipeline and API that reports honestly what can and cannot be predicted.
 
-**Status (19 Dec 2026):** audits complete · config, data, features done · training in progress · API planned. See [`docs/workmap.md`](docs/workmap.md) for the plan and [`docs/build_log.md`](docs/build_log.md) for what each step built and why.
+**Status (19 Dec 2026):** audits complete · data, features, split and baselines done · model training next · API planned. See [`docs/workmap.md`](docs/workmap.md) for the plan and [`docs/build_log.md`](docs/build_log.md) for what each step built and why.
 
 ---
 
@@ -30,6 +30,7 @@
 |---|---|
 | [`reports/dataset_audit.md`](reports/dataset_audit.md) | Columns, quality, target distribution, leakage classification, split strategy |
 | [`reports/dataset_provenance.md`](reports/dataset_provenance.md) | Origin, authenticity evidence, measurement timing, suspicious records |
+| [`reports/split_and_baselines.md`](reports/split_and_baselines.md) | Chronological split and baseline scores (generated) |
 | [`investigations/provenance_checks.py`](investigations/provenance_checks.py) | Read-only script reproducing the provenance numbers |
 
 ## Project layout
@@ -45,9 +46,17 @@
 │   ├── data/
 │   │   ├── loader.py      # read the CSV, checksum, clear error if missing
 │   │   └── validation.py  # schema, types, ranges, ids, dates, known issues
-│   └── features/
-│       ├── engineering.py     # future-date filter, cyclical day of year, hemisphere
-│       └── preprocessing.py   # sklearn pipeline: engineer → scale / one-hot (linear | tree)
+│   ├── features/
+│   │   ├── engineering.py     # future-date filter, cyclical day of year, hemisphere
+│   │   └── preprocessing.py   # sklearn pipeline: engineer → scale / one-hot (linear | tree)
+│   ├── training/
+│   │   ├── dataset.py         # load → validate → row policy (single starting point)
+│   │   ├── split.py           # chronological split + expanding-window CV folds
+│   │   ├── baselines.py       # global / per-region baselines
+│   │   └── run_baselines.py   # step-4 use case → reports/split_and_baselines.md
+│   └── evaluation/
+│       ├── metrics.py         # log-scale, factor-of-2/10 and hectare metrics
+│       └── report.py          # Markdown table helper
 ├── tests/             # pytest suite
 ├── docs/              # workmap and project documentation
 ├── investigations/    # read-only audit scripts
@@ -60,7 +69,7 @@
 └── requirements-lock.txt  # full pinned environment (pip freeze)
 ```
 
-Training, evaluation, inference and the full API are added in the next steps.
+Model training, inference and the full API are added in the next steps.
 
 ## Setup
 
@@ -79,6 +88,7 @@ Check the dataset and run the tests:
 ```bash
 python -m pyra.data.loader              # location, shape, checksum, validation report
 python -m pyra.features.preprocessing   # features produced for each model family
+python -m pyra.training.run_baselines   # split summary + baseline scores
 python -m pytest -q
 ```
 

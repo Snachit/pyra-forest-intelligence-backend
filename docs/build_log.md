@@ -8,7 +8,9 @@ One entry per step, added when the step is finished. Each entry answers the proj
 | 1 | 19 Dec | `00193a3` | Repository setup |
 | 2 | 19 Dec | `c6a183e` | Config, feature policy, loader, validation |
 | 2b | 19 Dec | `72a669a` | Docker (multi-architecture) + Compose, API skeleton, this log |
-| 3 | 19 Dec | see git log | Feature engineering and preprocessing pipelines |
+| 3 | 19 Dec | `72bcc3d` | Feature engineering and preprocessing pipelines |
+| R | 19 Dec | (review) | Review of the R EDA: what it covers, what the audits added |
+| 4 | 19 Dec | see git log | Chronological split, metrics, baselines |
 
 ---
 
@@ -207,3 +209,100 @@ docker buildx bake --load             # build amd64 + arm64
 ```
 
 > **Defence line:** "Time is encoded on a circle so December and January are neighbours. All preprocessing is fitted on the training years only and saved inside the model pipeline, so the API applies exactly the training transformations, and a leaking column cannot even be requested."
+
+---
+
+## Review: is the R EDA enough?
+
+**Short answer.** Yes as a foundation, and **no further R work is needed before the defence**. Three things the ML step needed were missing; the Python audits (step 0) added them. Present them together: *R EDA → audit → pipeline*.
+
+**What your R work covers well.**
+
+| Analysis | Where | Verdict |
+|---|---|---|
+| Univariate: statistics, distributions, missing-value strategy, IQR outliers, `log1p` vs deletion (and why), Q-Q plots, 68-95-99.7 rule, bar/pie charts, events per year | `EDA/univariate analysis/` (5 scripts + FR report) | Thorough and well justified |
+| Bivariate: Spearman matrix, weather vs burned area, burned area by season / region / vegetation / severity, categorical cross-tables | `EDA/Bivariate analysis/` (script + EN/FR reports) | Good; two readings need correcting (below) |
+| Multivariate: Spearman on 10 numeric predictors, VIF with `car::vif`, `alias()` to find exact dependencies, corrected model | `EDA/Multivariate analysis/` | Correct method; **no saved script** |
+
+**What was missing, and where it is now covered.**
+
+1. **Leakage / availability.** The R analysis treated variables by their statistics. It never asked *"is this known before the fire?"* Your own Spearman table already shows the warning sign: CO₂ vs burned area = **0.984**, which is too perfect for a real predictor. → `reports/dataset_audit.md` §5: `severity` is an exact rule on area + FRP, emissions are area times a factor, and evacuations follow from severity.
+2. **Data integrity.** No check of whether values are *plausible*. → `reports/dataset_provenance.md`: `season` mislabelled (1,775 events), 8 future dates, satellites before launch, a fire 212 % of Washington State, `enso_phase` a sine wave.
+3. **A conditional (truly multivariate) finding.** Correlations look at pairs. The key structure only appears when conditioning: **drought is associated with burned area only through anomaly years** (Spearman 0.006 outside them). And in step 4: **regional differences do not carry over to later years** (below).
+
+**Two bivariate readings to correct in your slides.**
+- *Burned area by severity:* not a finding. Severity is *computed from* burned area, so the plot shows the definition, not a relationship.
+- *Burned area by season:* the season labels are wrong for 1,775 Southern-Hemisphere events. Use month or day of year with the hemisphere instead.
+
+**Your multivariate predictor list** included `enso_phase`, `climate_anomaly_year`, `human_caused` and `season`. All four are now excluded, with reasons. That is not a mistake in the EDA: EDA explores everything, and the feature policy decides afterwards.
+
+**One action before the defence (10 min):** copy the multivariate code from `EDA/Multivariate analysis/.Rhistory` into `03_multivariate_analysis.R`. The history contains repeated runs, so keep one clean copy of each block.
+
+> **Defence line:** "The R EDA described the data; the audit asked whether each variable is available before a fire and whether it is plausible. The two together decided the feature set."
+
+---
+
+## Step 4: Chronological split, metrics, baselines
+
+**What and where.**
+
+| Module | Layer | Responsibility |
+|---|---|---|
+| `src/pyra/training/dataset.py` | Application | `load_modelling_dataset()`: load → validate (stop on error) → drop future-dated events. The **single starting point** for every use case. |
+| `src/pyra/training/split.py` | Application | `chronological_split()` (train / validation / test by year) and `expanding_window_folds()` (time-ordered CV for tuning) |
+| `src/pyra/evaluation/metrics.py` | Evaluation | All PYRA metrics in one function |
+| `src/pyra/evaluation/report.py` | Evaluation | Markdown table helper (no extra dependency) |
+| `src/pyra/training/baselines.py` | Application | Global and per-region baselines (sklearn estimators) |
+| `src/pyra/training/run_baselines.py` | Application | The step-4 use case; writes `reports/split_and_baselines.md` |
+| `tests/test_split_metrics_baselines.py` | Quality | 17 new tests (61 in total) |
+
+**The split (decision D8).**
+
+| Set | Years | Events | Anomaly share | Used for |
+|---|---|---:|---:|---|
+| Train | 2001–2020 | 6,476 | 8.1 % | fitting models |
+| Validation | 2021–2022 | 953 | 16.7 % | choosing between models |
+| Test | 2023–2026 | 1,840 | 25.5 % | **once**, for the final report |
+
+- The test set has 1,840 events, not 1,848: the 8 future-dated events are all in 2026.
+- **Safeguards:** overlapping year ranges are refused, and so is any row that would fall in no set (nothing silently dropped).
+- **Tuning without touching validation or test:** 5 expanding-window folds inside 2001–2020 (train 2001–2015 → validate 2016, …, train 2001–2019 → validate 2020). They return index pairs that plug directly into sklearn's `GridSearchCV(cv=...)`.
+
+**Why time order matters.** PYRA must estimate future seasons from past ones, so evaluation must do the same. A random split would put fires from the same region and year on both sides, and the score would be inflated.
+
+**Metrics (decision D10).** All take hectares and compute logs internally.
+
+| Metric | Meaning | Role |
+|---|---|---|
+| `rmse_log`, `mae_log`, `r2_log` | errors on the log scale = **relative** errors (0.69 = a factor of 2) | primary, used to choose models |
+| `within_factor_2`, `within_factor_10` | share of predictions between ½ and 2× (or ⅒ and 10×) the truth | **easy to explain** to the jury |
+| `median_ae_ha`, `mae_ha`, `rmse_ha`, `r2_ha` | errors in hectares | reported; dominated by a few giant fires |
+
+**Baselines: "how well can you do with no ML?"**
+
+| Baseline | Validation `rmse_log` | Validation `r2_log` | Within ×2 | Within ×10 |
+|---|---:|---:|---:|---:|
+| Global median | 2.046 | −0.011 | 25.1 % | 71.8 % |
+| **Global log-mean** | **2.039** | **−0.005** | 25.0 % | 72.9 % |
+| Per-region median | 2.061 | −0.026 | 26.2 % | 72.5 % |
+| Per-region log-mean | 2.041 | −0.006 | 24.9 % | 72.5 % |
+
+"Log-mean" = the mean of `log1p(area)`, converted back to hectares. It is exactly what a log-scale model predicts when it learns nothing, so it is the fair zero point for `r2_log`.
+
+**Key finding: knowing the region does not help in later years.**
+- On the training years, the per-region baseline explains **5.4 %** of the variance (3.2 % outside anomaly years).
+- On 2021–2022 it explains **nothing**: it is slightly *worse* than one global value.
+- **Why (verified):** exceptional seasons strike different places each time.
+  - Training years: Southern Europe 2003; Australia 2009 and 2019; Indonesia 2015; US West 2020.
+  - Validation years: Siberia and Turkey 2021, France 2022. None of these had an exceptional season in training.
+  - So a region's past average points the wrong way.
+- **What it means for step 5:** the honest pre-fire signal in this dataset may be close to zero out-of-time. Models will be judged against the **global log-mean (validation `rmse_log` 2.039)**. If they cannot beat it, that is the honest result, and the leakage demo will show what a dishonest pipeline would have claimed instead.
+
+**Check it yourself.**
+
+```bash
+.venv/bin/python -m pyra.training.run_baselines   # prints the tables, writes reports/split_and_baselines.md
+.venv/bin/python -m pytest -q                     # 61 passed
+```
+
+> **Defence line:** "I evaluate the way the model would be used: trained on the past, tested on later years. Before any ML I set baselines. Even knowing the region does not help on later years, because exceptional seasons strike different regions each time, and that sets an honest bar for the models."
