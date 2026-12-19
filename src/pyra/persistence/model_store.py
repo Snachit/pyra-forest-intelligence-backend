@@ -63,3 +63,16 @@ def load_model(version: str = DEFAULT_VERSION, models_dir: Path = config.MODELS_
         warnings.warn(f"Model trained with scikit-learn {trained_with}, "
                       f"running {sklearn.__version__}: predictions may differ.")
     return joblib.load(model_path), card
+
+
+def update_card(card: dict, version: str = DEFAULT_VERSION, models_dir: Path = config.MODELS_DIR) -> Path:
+    """
+    Rewrite only the model card (e.g. to record the final test evaluation).
+
+    The model file itself is left untouched: evaluating a model must never change it.
+    """
+    _, card_path = model_paths(version, models_dir)
+    if not card_path.is_file():
+        raise ModelNotFoundError(f"No model card '{version}' in {models_dir}.")
+    card_path.write_text(json.dumps(card, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return card_path

@@ -2,7 +2,7 @@
 
 > I set out to predict wildfire burned area **before ignition**. My audit showed that the most predictive columns leak the answer and that the dataset is very likely synthetic. So PYRA is built as a **leakage-free, time-validated** ML pipeline and API that reports honestly what can and cannot be predicted.
 
-**Status (19 Dec 2026):** audits complete · pipeline + model selection done · final evaluation next · API planned. See [`docs/workmap.md`](docs/workmap.md) for the plan and [`docs/build_log.md`](docs/build_log.md) for what each step built and why.
+**Status (19 Dec 2026):** audits complete · model trained and evaluated on the test years · prediction API next · API planned. See [`docs/workmap.md`](docs/workmap.md) for the plan and [`docs/build_log.md`](docs/build_log.md) for what each step built and why.
 
 ---
 
@@ -33,6 +33,8 @@
 | [`reports/dataset_provenance.md`](reports/dataset_provenance.md) | Origin, authenticity evidence, measurement timing, suspicious records |
 | [`reports/split_and_baselines.md`](reports/split_and_baselines.md) | Chronological split and baseline scores (generated) |
 | [`reports/model_selection.md`](reports/model_selection.md) | Tuned candidates vs baselines on 2021–2022, with bootstrap intervals (generated) |
+| [`reports/final_evaluation.md`](reports/final_evaluation.md) | **Final result** on the untouched test years 2023–2026 (generated) |
+| [`reports/experiments.md`](reports/experiments.md) | Leakage ladder, random vs by-year split, add-on features (generated) |
 | [`investigations/provenance_checks.py`](investigations/provenance_checks.py) | Read-only script reproducing the provenance numbers |
 
 ## Project layout
@@ -40,6 +42,8 @@
 ```
 .
 ├── Data/              # dataset location (CSV not committed)
+├── eda/               # the EDA explained: 6 chapters, figures, rebuilt R script
+├── experiments/       # deliberate rule-breaking demos (leakage, random split); never imported by src/
 ├── src/pyra/
 │   ├── api/main.py        # FastAPI app (skeleton: / and /health)
 │   ├── config.py          # paths (anchored on the code, PYRA_DATA_PATH override) + experiment settings
@@ -61,6 +65,8 @@
 │   ├── evaluation/
 │   │   ├── metrics.py         # log-scale, factor-of-2/10 and hectare metrics
 │   │   ├── significance.py    # cluster bootstrap (is a difference real?)
+│   │   ├── final_evaluation.py# step-6 use case: one evaluation on the test years
+│   │   ├── plots.py           # report figures (matplotlib, dev only)
 │   │   └── report.py          # Markdown table helper
 │   └── persistence/
 │       └── model_store.py     # save/load model + model card
@@ -99,6 +105,8 @@ python -m pyra.data.loader              # location, shape, checksum, validation 
 python -m pyra.features.preprocessing   # features produced for each model family
 python -m pyra.training.run_baselines   # split summary + baseline scores
 python -m pyra.training.train           # tune, select and save the model (~12 s)
+python -m pyra.evaluation.final_evaluation   # one evaluation on the test years
+python experiments/run_experiments.py   # leakage / split / add-on experiments
 python -m pytest -q
 ```
 
