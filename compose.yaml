@@ -1,0 +1,34 @@
+# PYRA backend — Docker Compose
+#
+#   docker compose up --build -d      run the API on http://localhost:8000 (native CPU architecture)
+#   docker compose run --rm api python -m pyra.data.loader
+#                                     check the mounted dataset inside the container
+#   docker buildx bake                build the image for linux/amd64 AND linux/arm64
+#
+# The dashboard (separate repository) will be added as a second service in step 8.
+
+name: pyra
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # Read only by `docker buildx bake` (Compose ignores x- fields):
+      # the multi-architecture build targets and image tag.
+      x-bake:
+        platforms:
+          - linux/amd64
+          - linux/arm64
+        tags:
+          - pyra-backend:0.1.0
+          - pyra-backend:latest
+    image: pyra-backend:latest
+    ports:
+      - "8000:8000"
+    environment:
+      PYRA_DATA_PATH: /app/Data/wildfire_events.csv
+    volumes:
+      - ./Data:/app/Data:ro     # dataset, read-only: the container can never modify it
+      - ./models:/app/models    # trained models produced by the training pipeline
+    restart: unless-stopped

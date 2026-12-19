@@ -2,7 +2,7 @@
 
 > I set out to predict wildfire burned area **before ignition**. My audit showed that the most predictive columns leak the answer and that the dataset is very likely synthetic. So PYRA is built as a **leakage-free, time-validated** ML pipeline and API that reports honestly what can and cannot be predicted.
 
-**Status (19 Dec 2026):** audits complete · config + data layer done · features/training in progress · API planned. See [`docs/workmap.md`](docs/workmap.md).
+**Status (19 Dec 2026):** audits complete · config + data layer done · features/training in progress · API planned. See [`docs/workmap.md`](docs/workmap.md) for the plan and [`docs/build_log.md`](docs/build_log.md) for what each step built and why.
 
 ---
 
@@ -38,6 +38,7 @@
 .
 ├── Data/              # dataset location (CSV not committed)
 ├── src/pyra/
+│   ├── api/main.py        # FastAPI app (skeleton: / and /health)
 │   ├── config.py          # paths (anchored on the code, PYRA_DATA_PATH override) + experiment settings
 │   ├── domain/
 │   │   └── feature_policy.py  # role of every column (core / ablation / split / excluded) + reason
@@ -49,6 +50,8 @@
 ├── investigations/    # read-only audit scripts
 ├── reports/           # audit and evaluation reports
 ├── pyproject.toml     # makes `pyra` an installable package
+├── Dockerfile         # multi-stage, multi-architecture image (amd64 + arm64)
+├── compose.yaml       # run the API; `docker buildx bake` builds both architectures
 ├── requirements.txt       # direct runtime dependencies
 ├── requirements-dev.txt   # notebooks / plotting tools
 └── requirements-lock.txt  # full pinned environment (pip freeze)
@@ -74,6 +77,17 @@ Check the dataset and run the tests:
 python -m pyra.data.loader   # location, shape, checksum, validation report
 python -m pytest -q
 ```
+
+## Docker
+
+```bash
+docker compose up --build -d     # API on http://localhost:8000 (docs at /docs)
+docker compose run --rm api python -m pyra.data.loader
+docker compose down
+docker buildx bake --load        # build linux/amd64 + linux/arm64
+```
+
+The dataset (`./Data`, read-only) and models (`./models`) are mounted, not baked into the image.
 
 Reproduce the provenance checks (works from any directory):
 
