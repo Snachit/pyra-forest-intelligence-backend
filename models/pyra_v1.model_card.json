@@ -1,0 +1,305 @@
+{
+  "model_version": "pyra_v1",
+  "created_at": "2026-12-19T18:10:50+00:00",
+  "pyra_version": "0.1.0",
+  "task": "Regression of burned area (ha) CONDITIONAL on a wildfire occurring.",
+  "intended_use": "Methodological demonstration of a leakage-free, time-validated pipeline.",
+  "limitations": [
+    "Does not predict whether a fire will start: the data contains only fires.",
+    "Trained on a dataset of unverified provenance, very likely synthetic.",
+    "Only valid for the 42 regions and fire-season months present in the data.",
+    "Predictions are a median estimate with very large uncertainty."
+  ],
+  "selected_model": "ridge",
+  "hyperparameters": {
+    "alpha": 10.0
+  },
+  "target": {
+    "column": "burn_area_hectares",
+    "transform": "log1p",
+    "inverse": "expm1 (clipped at 0); back-transformed value is a median estimate"
+  },
+  "inputs": {
+    "day_of_year": "Known in advance; encoded cyclically (replaces month and season).",
+    "latitude": "Location of interest; also gives the hemisphere.",
+    "longitude": "Location of interest.",
+    "continent": "Static descriptor; generalises to unseen regions.",
+    "climate_zone": "Static landscape descriptor.",
+    "vegetation_type": "Static fuel proxy."
+  },
+  "input_schema": {
+    "day_of_year": {
+      "type": "number",
+      "seen_min": 1.0,
+      "seen_max": 362.0
+    },
+    "latitude": {
+      "type": "number",
+      "seen_min": -42.9752,
+      "seen_max": 70.0696
+    },
+    "longitude": {
+      "type": "number",
+      "seen_min": -131.5951,
+      "seen_max": 153.7665
+    },
+    "continent": {
+      "type": "category",
+      "allowed": [
+        "Africa",
+        "Asia",
+        "Europe",
+        "Europe/Asia",
+        "North America",
+        "Oceania",
+        "South America"
+      ]
+    },
+    "climate_zone": {
+      "type": "category",
+      "allowed": [
+        "Arid/Mediterranean",
+        "Arid/Semi-arid",
+        "Arid/Subtropical",
+        "Boreal",
+        "Continental",
+        "Continental/Alpine",
+        "Mediterranean",
+        "Mediterranean/Temperate",
+        "Subarctic",
+        "Subtropical",
+        "Subtropical/Arid",
+        "Temperate",
+        "Tropical",
+        "Tropical Highland",
+        "Tropical/Cerrado",
+        "Tropical/Subtropical"
+      ]
+    },
+    "vegetation_type": {
+      "type": "category",
+      "allowed": [
+        "Boreal Forest",
+        "Cedar/Oak Forest",
+        "Cerrado Savanna",
+        "Chaparral/Forest",
+        "Conifer Forest",
+        "Dry Deciduous",
+        "Eucalyptus Forest",
+        "Eucalyptus/Pine",
+        "Garrigue/Forest",
+        "Grassland",
+        "Grassland/Forest",
+        "Grassland/Fynbos",
+        "Llanos Savanna",
+        "Maquis/Cedar",
+        "Maquis/Pine",
+        "Miombo Woodland",
+        "Mixed Forest",
+        "Peat/Rainforest",
+        "Pine Forest",
+        "Pine/Palmetto",
+        "Pinyon-Juniper",
+        "Rainforest",
+        "Sal Forest",
+        "Savanna",
+        "Savanna/Forest",
+        "Savanna/Woodland",
+        "Scrubland",
+        "Scrubland/Forest",
+        "Shrubland",
+        "Taiga",
+        "Taiga/Tundra"
+      ]
+    }
+  },
+  "excluded_columns": {
+    "burn_area_km2": "Leakage: the target divided by 100.",
+    "severity": "Leakage: exact rule on burned area and fire radiative power.",
+    "fire_radiative_power_mw": "Leakage: measured on an active fire, after ignition.",
+    "fire_duration_days": "Leakage: known only after the fire.",
+    "contained": "Leakage: outcome of firefighting.",
+    "human_caused": "Not available before ignition (post-fire investigation).",
+    "detection_satellite": "Leakage: exists only after detection; anachronistic values.",
+    "detection_confidence": "Leakage: exists only after detection.",
+    "co2_emissions_tonnes": "Leakage: computed from burned area.",
+    "pm25_emissions_tonnes": "Leakage: computed from burned area.",
+    "pm10_emissions_tonnes": "Leakage: computed from burned area.",
+    "co_emissions_tonnes": "Leakage: computed from burned area.",
+    "ch4_emissions_tonnes": "Leakage: computed from burned area.",
+    "structures_threatened": "Leakage: assessed during the fire; follows from severity.",
+    "structures_destroyed": "Leakage: post-event damage.",
+    "evacuation_orders": "Leakage: set for every Extreme fire; follows from severity.",
+    "people_evacuated": "Leakage: post-event count.",
+    "climate_anomaly_year": "Hindsight label of famous disaster seasons (used for evaluation breakdown only).",
+    "enso_phase": "Not real ENSO: an exact sine wave of the year.",
+    "season": "Wrong for 1,775 Southern-Hemisphere events; redundant with day_of_year.",
+    "event_id": "Identifier.",
+    "region_name": "Same information as region_id.",
+    "country": "Determined by region.",
+    "month": "Determined by day_of_year."
+  },
+  "training_data": {
+    "file_sha256": "c2daba4a11ef61f6ce0ca8f729624cbf620b316ccfeee32b9dff3c3604b8222c",
+    "years": [
+      2001,
+      2022
+    ],
+    "rows": 7429,
+    "event_date_cutoff": "2026-12-18",
+    "note": "Selected on 2001-2020 (CV) + 2021-2022 (validation), then refit on 2001-2022. Test years 2023-2026 not used."
+  },
+  "selection": {
+    "selected_model": "ridge",
+    "validation_rmse_log": 2.038109831037195,
+    "best_baseline": "Global log-mean",
+    "best_baseline_rmse_log": 2.039480766721505,
+    "difference_rmse_log": -0.0013709356843101261,
+    "difference_95ci": [
+      -0.029427713445485414,
+      0.03112168669949249
+    ],
+    "beats_best_baseline": false
+  },
+  "validation_comparison": [
+    {
+      "model": "ridge",
+      "kind": "candidate",
+      "rmse_log": 2.0381,
+      "mae_log": 1.6455,
+      "r2_log": -0.0035,
+      "within_factor_2": 0.2487,
+      "within_factor_10": 0.7324,
+      "median_ae_ha": 7425.2107,
+      "mae_ha": 55291.2546,
+      "rmse_ha": 194080.57,
+      "r2_ha": -0.0695,
+      "cv_rmse_log": 2.1623,
+      "cv_rmse_log_std": 0.2066,
+      "diff_vs_best_baseline": -0.0014,
+      "diff_ci_low": -0.0294,
+      "diff_ci_high": 0.0311
+    },
+    {
+      "model": "Global log-mean",
+      "kind": "baseline",
+      "rmse_log": 2.0395,
+      "mae_log": 1.654,
+      "r2_log": -0.0048,
+      "within_factor_2": 0.2497,
+      "within_factor_10": 0.7293,
+      "median_ae_ha": 7170.7612,
+      "mae_ha": 55212.3,
+      "rmse_ha": 194278.3819,
+      "r2_ha": -0.0717,
+      "cv_rmse_log": null,
+      "cv_rmse_log_std": null,
+      "diff_vs_best_baseline": null,
+      "diff_ci_low": null,
+      "diff_ci_high": null
+    },
+    {
+      "model": "Per-region log-mean",
+      "kind": "baseline",
+      "rmse_log": 2.0407,
+      "mae_log": 1.6457,
+      "r2_log": -0.006,
+      "within_factor_2": 0.2487,
+      "within_factor_10": 0.7251,
+      "median_ae_ha": 7475.6845,
+      "mae_ha": 55311.8289,
+      "rmse_ha": 194072.3386,
+      "r2_ha": -0.0694,
+      "cv_rmse_log": null,
+      "cv_rmse_log_std": null,
+      "diff_vs_best_baseline": null,
+      "diff_ci_low": null,
+      "diff_ci_high": null
+    },
+    {
+      "model": "xgboost",
+      "kind": "candidate",
+      "rmse_log": 2.0433,
+      "mae_log": 1.655,
+      "r2_log": -0.0086,
+      "within_factor_2": 0.2466,
+      "within_factor_10": 0.7251,
+      "median_ae_ha": 7421.8839,
+      "mae_ha": 55398.7291,
+      "rmse_ha": 194122.8756,
+      "r2_ha": -0.07,
+      "cv_rmse_log": 2.1541,
+      "cv_rmse_log_std": 0.2103,
+      "diff_vs_best_baseline": 0.0038,
+      "diff_ci_low": -0.0214,
+      "diff_ci_high": 0.034
+    },
+    {
+      "model": "random_forest",
+      "kind": "candidate",
+      "rmse_log": 2.0454,
+      "mae_log": 1.6532,
+      "r2_log": -0.0106,
+      "within_factor_2": 0.2445,
+      "within_factor_10": 0.7261,
+      "median_ae_ha": 7574.11,
+      "mae_ha": 55332.0338,
+      "rmse_ha": 194126.4437,
+      "r2_ha": -0.07,
+      "cv_rmse_log": 2.1595,
+      "cv_rmse_log_std": 0.2131,
+      "diff_vs_best_baseline": 0.0059,
+      "diff_ci_low": -0.0202,
+      "diff_ci_high": 0.0351
+    },
+    {
+      "model": "Global median",
+      "kind": "baseline",
+      "rmse_log": 2.0456,
+      "mae_log": 1.6576,
+      "r2_log": -0.0108,
+      "within_factor_2": 0.2508,
+      "within_factor_10": 0.7177,
+      "median_ae_ha": 6671.3,
+      "mae_ha": 55239.238,
+      "rmse_ha": 194416.246,
+      "r2_ha": -0.0732,
+      "cv_rmse_log": null,
+      "cv_rmse_log_std": null,
+      "diff_vs_best_baseline": null,
+      "diff_ci_low": null,
+      "diff_ci_high": null
+    },
+    {
+      "model": "Per-region median",
+      "kind": "baseline",
+      "rmse_log": 2.0608,
+      "mae_log": 1.6631,
+      "r2_log": -0.0259,
+      "within_factor_2": 0.2623,
+      "within_factor_10": 0.7251,
+      "median_ae_ha": 7230.2,
+      "mae_ha": 55437.6928,
+      "rmse_ha": 194258.5791,
+      "r2_ha": -0.0715,
+      "cv_rmse_log": null,
+      "cv_rmse_log_std": null,
+      "diff_vs_best_baseline": null,
+      "diff_ci_low": null,
+      "diff_ci_high": null
+    }
+  ],
+  "tuning_seconds": {
+    "ridge": 2.2,
+    "random_forest": 3.9,
+    "xgboost": 1.2
+  },
+  "random_seed": 42,
+  "environment": {
+    "python": "3.15.2",
+    "scikit-learn": "1.10.0",
+    "xgboost": "3.4.1",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5"
+  }
+}

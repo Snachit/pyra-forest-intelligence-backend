@@ -19,17 +19,21 @@ from pyra.training.split import chronological_split, expanding_window_folds
 REPORT_PATH = config.REPORTS_DIR / "split_and_baselines.md"
 
 
-def score_baselines(split) -> pd.DataFrame:
-    """Fit each baseline on train, score it on train and validation."""
-    target = config.TARGET_COLUMN
-    baselines = {
+def baseline_models() -> dict:
+    """The four reference predictors every model is compared with."""
+    return {
         "Global median": GlobalBaseline("median"),
         "Global log-mean": GlobalBaseline("log_mean"),
         "Per-region median": GroupBaseline("region_id", "median"),
         "Per-region log-mean": GroupBaseline("region_id", "log_mean"),
     }
+
+
+def score_baselines(split) -> pd.DataFrame:
+    """Fit each baseline on train, score it on train and validation."""
+    target = config.TARGET_COLUMN
     rows = []
-    for name, model in baselines.items():
+    for name, model in baseline_models().items():
         model.fit(split.train, split.train[target])
         for set_name in ("train", "validation"):
             part = getattr(split, set_name)

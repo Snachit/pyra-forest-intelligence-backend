@@ -10,7 +10,8 @@ One entry per step, added when the step is finished. Each entry answers the proj
 | 2b | 19 Dec | `72a669a` | Docker (multi-architecture) + Compose, API skeleton, this log |
 | 3 | 19 Dec | `72bcc3d` | Feature engineering and preprocessing pipelines |
 | R | 19 Dec | (review) | Review of the R EDA: what it covers, what the audits added |
-| 4 | 19 Dec | see git log | Chronological split, metrics, baselines |
+| 4 | 19 Dec | `fd58ace` | Chronological split, metrics, baselines |
+| 5 | 19 Dec | see git log | Model tuning, selection with significance test, model card |
 
 ---
 
@@ -306,3 +307,101 @@ docker buildx bake --load             # build amd64 + arm64
 ```
 
 > **Defence line:** "I evaluate the way the model would be used: trained on the past, tested on later years. Before any ML I set baselines. Even knowing the region does not help on later years, because exceptional seasons strike different regions each time, and that sets an honest bar for the models."
+
+---
+
+## Step 5: Models: tune, compare, select, save
+
+**What and where.**
+
+| Module | Layer | Responsibility |
+|---|---|---|
+| `src/pyra/training/models.py` | Application | The 3 candidates (Ridge, Random Forest, XGBoost), their grids, and `build_model()`, which assembles *preprocessing + model + log target* into one object |
+| `src/pyra/training/train.py` | Application | The step-5 use case: tune → compare → select → refit → save |
+| `src/pyra/evaluation/significance.py` | Evaluation | Cluster bootstrap: is a difference real or luck? |
+| `src/pyra/persistence/model_store.py` | Infrastructure | Save/load the model **with its model card**; warns on library-version mismatch |
+| `models/pyra_v1.joblib` (not in git) + `models/pyra_v1.model_card.json` (in git) | Artefacts | The trained model and its description |
+| `reports/model_selection.md` | Report | Generated comparison table |
+| `tests/test_models_and_store.py` | Quality | 16 new tests (77 in total) |
+
+**How one model is built.** Each candidate is ONE scikit-learn object:
+
+```
+TransformedTargetRegressor            ← learns on log1p(area), answers in hectares (expm1, clipped at 0)
+ └─ Pipeline
+     ├─ preprocess  (step 3: sin/cos, hemisphere, scaling / one-hot)
+     └─ model       Ridge | RandomForest | XGBoost
+```
+
+Saving it saves everything. The API will pass raw inputs and get hectares back. Nothing can be forgotten or computed differently at prediction time.
+
+**The four stages of `python -m pyra.training.train` (12 seconds).**
+
+1. **Tune.** A grid search per candidate, scored with `rmse_log` on the **5 expanding-window folds inside 2001–2020**. Small grids on purpose: about 6,500 rows and a weak signal don't justify a big search.
+
+   | Candidate | Chosen hyperparameters | What it means |
+   |---|---|---|
+   | Ridge | `alpha = 10` | moderate penalty |
+   | Random Forest | `min_samples_leaf = 50`, `max_features = sqrt` | large leaves = very smooth trees |
+   | XGBoost | `max_depth = 2`, `min_child_weight = 50`, `learning_rate = 0.03` | the simplest trees in the grid |
+
+   **The tuning itself is a clue:** every model chose its *most cautious* setting. When there is little signal, complexity only fits noise.
+
+2. **Compare on 2021–2022** (years no model has seen), against the four baselines.
+3. **Select** the lowest validation `rmse_log`, then **test whether the gain is real** (below).
+4. **Refit** the selected configuration on 2001–2022 (7,429 events) and save it with its model card. **The test years 2023–2026 remain untouched.**
+
+**Result: no model beats the baseline.**
+
+| Model | Validation `rmse_log` | Difference vs best baseline | 95 % interval |
+|---|---:|---:|---|
+| **Ridge (selected)** | 2.038 | −0.001 | [−0.029, +0.031] |
+| Global log-mean (best baseline) | 2.039 | — | — |
+| XGBoost | 2.043 | +0.004 | [−0.021, +0.034] |
+| Random Forest | 2.045 | +0.006 | [−0.020, +0.035] |
+
+Every interval contains 0, so **no candidate is significantly better than predicting one typical value for every fire.** About 25 % of predictions fall within a factor of 2 of the truth, and about 73 % within a factor of 10, for models and baselines alike.
+
+**Why a significance test? (cluster bootstrap)** Ridge "won" by 0.001, a gap that could flip with slightly different events. The bootstrap answers "how much would this difference move by chance?":
+1. compute each event's squared log error for the model and for the baseline;
+2. 2,000 times, redraw **whole region-years** with replacement and recompute the difference;
+3. the middle 95 % of those differences is the confidence interval.
+
+Whole region-years are redrawn, not single fires, because fires in the same region and year share conditions. Treating them as independent would make the interval falsely narrow. **Rule:** a model only "beats" the baseline if the *entire* interval is below 0. The tests prove that a clearly better model passes and that a lucky 0.001 does not.
+
+**Why Ridge is the saved model.**
+- It had the lowest validation error, although the difference is not significant.
+- It is the simplest and fastest of the three, so it is the right choice when nothing is better.
+- Its penalty makes coefficients unique despite the 15 exact dependencies found in step 3.
+
+The model card records `"beats_best_baseline": false`, so the API (step 7) and the dashboard can state honestly what the model is worth.
+
+**The model card (`models/pyra_v1.model_card.json`).** A model is useless, even dangerous, without knowing what it is. The card records:
+- the task and its limitations (conditional on a fire; likely synthetic data; median estimate with very large uncertainty);
+- the hyperparameters, the input columns with their reasons, and the excluded columns with theirs;
+- the **input schema**: the allowed categories and the numeric ranges seen in training, used by the API in step 7 to validate requests;
+- the data checksum, training years and cut-off date;
+- the full validation comparison and the selection with its interval;
+- the library versions and the random seed.
+
+**Verified.**
+- The saved model (10.8 KB) reloads and predicts.
+- **The same file loads inside the Linux container** and gives the identical prediction (8,956 ha for an August fire in Attica).
+
+**Environment note.** On macOS, XGBoost needs the OpenMP runtime: `brew install libomp` (installed on 19 Dec). The Docker image already includes its Linux equivalent.
+
+**What this result means, and how to present it.** With only information available before ignition (place, landscape, time of year), this dataset gives **no measurable predictive signal for burned area in later years**. Combined with step 4, the reason is clear: the size of fires is driven by *exceptional seasons* that strike different regions each time, which location and calendar cannot anticipate.
+
+This is not a failed project. It is a correctly measured negative result. Step 6 makes it convincing:
+- the **leakage demo** shows the near-perfect score a careless pipeline would report;
+- the **ablations** test whether `drought_index` or weather add signal (under the stated assumption that they are pre-ignition);
+- the **final test-set evaluation** runs once on 2023–2026.
+
+**Check it yourself.**
+
+```bash
+.venv/bin/python -m pyra.training.train   # ≈ 12 s; writes models/ and reports/model_selection.md
+.venv/bin/python -m pytest -q             # 77 passed
+```
+
+> **Defence line:** "I tuned three models on past years only and compared them with simple baselines on later years, with a bootstrap test over region-years. None is significantly better than predicting a typical fire size. With pre-ignition information only, this dataset does not predict burned area, and I can prove it rather than hide it."
