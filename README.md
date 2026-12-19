@@ -1,0 +1,70 @@
+# PYRA — Forest Intelligence · Backend
+
+> I set out to predict wildfire burned area **before ignition**. My audit showed that the most predictive columns leak the answer and that the dataset is very likely synthetic. So PYRA is built as a **leakage-free, time-validated** ML pipeline and API that reports honestly what can and cannot be predicted.
+
+**Status (19 Dec 2026):** audits complete · ML pipeline in progress · API planned. See [`docs/workmap.md`](docs/workmap.md).
+
+---
+
+## What PYRA does, and does not do
+
+| PYRA does | PYRA does not |
+|---|---|
+| Estimate the **burned area of a wildfire, given that a fire occurs** (regression on `burn_area_hectares`) | Predict **whether** a fire will start: the data contains no "no-fire" observations |
+| Use only information plausibly available **before ignition** | Use post-event columns (severity, emissions, duration, evacuations, …) |
+| Serve predictions through a FastAPI REST API | Claim real-world forecasting skill: the dataset is of **unverified, likely synthetic** origin |
+
+## Dataset
+
+| Property | Value |
+|---|---|
+| File | `Data/wildfire_events.csv` (not committed, see [`Data/README.md`](Data/README.md)) |
+| Size | 9,277 wildfire events × 39 columns, 42 regions, 2001–2026 |
+| Target | `burn_area_hectares` (modelled as `log1p`) |
+| SHA-256 | `c2daba4a11ef61f6ce0ca8f729624cbf620b316ccfeee32b9dff3c3604b8222c` |
+| Provenance | **Unverified**. Strong evidence it is synthetic ([provenance report](reports/dataset_provenance.md)) |
+
+## Reports
+
+| Report | Content |
+|---|---|
+| [`reports/dataset_audit.md`](reports/dataset_audit.md) | Columns, quality, target distribution, leakage classification, split strategy |
+| [`reports/dataset_provenance.md`](reports/dataset_provenance.md) | Origin, authenticity evidence, measurement timing, suspicious records |
+| [`investigations/provenance_checks.py`](investigations/provenance_checks.py) | Read-only script reproducing the provenance numbers |
+
+## Project layout
+
+```
+.
+├── Data/              # dataset location (CSV not committed)
+├── docs/              # workmap and project documentation
+├── investigations/    # read-only audit scripts
+├── reports/           # audit and evaluation reports
+├── requirements.txt       # direct runtime dependencies
+├── requirements-dev.txt   # notebooks / plotting tools
+└── requirements-lock.txt  # full pinned environment (pip freeze)
+```
+
+`src/pyra/` (pipeline + API), `models/` and `tests/` are added in the next steps.
+
+## Setup
+
+Requires Python 3.15 (the tested version).
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt -r requirements-dev.txt   # or: pip install -r requirements-lock.txt
+# then place wildfire_events.csv in Data/ (see Data/README.md)
+```
+
+Reproduce the provenance checks (works from any directory):
+
+```bash
+.venv/bin/python investigations/provenance_checks.py
+```
+
+## Related folders (outside this repository)
+
+- `../PYRA — Forest Intelligence/`: Next.js dashboard (separate repository)
+- `../EDA/`: exploratory analysis in R (univariate, bivariate, multivariate) and a Python notebook

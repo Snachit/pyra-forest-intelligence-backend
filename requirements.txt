@@ -1,0 +1,20 @@
+# PYRA backend: direct runtime dependencies (what the code imports).
+# Versions match the tested environment; requirements-lock.txt pins every package.
+# Install: pip install -r requirements.txt
+
+# Data and numerics
+numpy==2.5.5
+pandas==3.1.2
+
+# Machine learning
+scikit-learn==1.10.0
+xgboost==3.4.1
+joblib==1.6.0
+
+# API
+fastapi==0.168.2
+uvicorn[standard]==0.58.0
+pydantic==2.14.4
+
+# Configuration (.env support for PYRA_DATA_PATH etc.)
+python-dotenv==1.2.4

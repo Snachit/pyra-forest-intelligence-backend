@@ -1,0 +1,8 @@
+# PYRA backend: development and analysis tools (not needed to run the API).
+# Install: pip install -r requirements.txt -r requirements-dev.txt
+# Test tools (pytest, httpx) will be added in the step that introduces tests.
+
+# Notebooks and plotting
+jupyter==1.1.1
+matplotlib==3.11.2
+seaborn==0.13.2
