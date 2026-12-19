@@ -7,7 +7,8 @@ One entry per step, added when the step is finished. Each entry answers the proj
 | 0 | 17 Dec | (reports) | Dataset audit and provenance investigation |
 | 1 | 19 Dec | `00193a3` | Repository setup |
 | 2 | 19 Dec | `c6a183e` | Config, feature policy, loader, validation |
-| 2b | 19 Dec | see git log | Docker (multi-architecture) + Compose, API skeleton, this log |
+| 2b | 19 Dec | `72a669a` | Docker (multi-architecture) + Compose, API skeleton, this log |
+| 3 | 19 Dec | see git log | Feature engineering and preprocessing pipelines |
 
 ---
 
@@ -147,3 +148,62 @@ docker buildx bake --load             # build amd64 + arm64
 ```
 
 > **Defence line:** "The backend ships as one multi-architecture image that runs identically on Intel and ARM machines, as a non-root user, with the dataset mounted read-only."
+
+---
+
+## Step 3: Feature engineering and preprocessing
+
+**What and where.**
+
+| Module | Layer | Responsibility |
+|---|---|---|
+| `src/pyra/domain/feature_policy.py` → `model_inputs()` | Domain | The **only** way to choose model inputs; refuses leaking columns |
+| `src/pyra/features/engineering.py` | Features | Drop future-dated rows (D6); day of year → sin/cos; hemisphere flag |
+| `src/pyra/features/preprocessing.py` | Features | sklearn pipeline: engineer → scale / one-hot, in a "linear" or "tree" variant |
+| `tests/test_features.py` | Quality | 21 new tests (44 in total) |
+
+**Why and how.**
+
+- **`model_inputs()`: a lock on the inputs.** It returns the 6 core columns. It also accepts the ablation columns (`drought_index`, weather, `region_id`) when explicitly asked. Any other column (`severity`, emissions, the target, `year`, …) raises `FeaturePolicyViolation` with the reason. Leakage now needs deliberate effort, not just a typo.
+
+- **Future-dated events (D6).** `exclude_future_events()` returns a *new* table without the 8 events dated after 18 Dec 2026. The CSV and the loaded table are never modified.
+
+- **Cyclical day of year.** As a plain number, day 365 (31 Dec) looks 364 units away from day 1 (1 Jan), but they are one day apart. Placing each day on a circle fixes this:
+
+  `doy_sin = sin(2π · day / 365)`, `doy_cos = cos(2π · day / 365)`
+
+  Two values are needed: sin alone gives the same value for two different days (e.g. spring and autumn). Tests prove that 31 Dec → 1 Jan is the same distance as 1 Jan → 2 Jan, and that opposite seasons are at the maximum distance.
+
+- **Hemisphere flag.** `is_southern_hemisphere = 1 if latitude < 0`. The same date means opposite seasons in Australia and in Canada; this lets models learn that interaction.
+
+- **Preprocessing pipeline.** Two stages inside one sklearn `Pipeline`:
+
+  ```
+  raw 6 columns ─► engineer (doy_sin, doy_cos, is_southern_hemisphere) ─► encode ─► model (step 5)
+  ```
+
+  | | "linear" variant | "tree" variant |
+  |---|---|---|
+  | Numbers (lat, lon, sin, cos) | standardised (mean 0, sd 1) so coefficients are comparable | unchanged: trees only compare values within one feature |
+  | Categories (continent, climate, vegetation) | one-hot, **first category dropped** (dummy-variable trap) | full one-hot |
+  | Output | 56 features | 59 features |
+
+**Three design choices that matter at the defence.**
+
+1. **Fitted on the training years only.** The scaler's means and the list of known categories are learned from 2001–2020 and reused unchanged on later years and API requests. A test proves the latitude mean equals the *training* mean, not the mean of all data.
+2. **Feature engineering lives inside the pipeline.** The API will send *raw* inputs (a date, a location, a vegetation type), and the saved pipeline does the rest with exactly the training code. Training and serving cannot drift apart. A test proves the fitted pipeline gives identical output after being saved and reloaded.
+3. **Unknown categories don't crash.** A vegetation type never seen in training becomes all zeros instead of an error. The API will also validate categories before they reach the model.
+
+**Finding: your R `alias()` result, confirmed in Python.** Even after dropping one category per column, the linear design matrix has **57 columns (with intercept) but rank 42**, so 15 exact linear dependencies remain. The reason: continent, climate zone and vegetation type are nested (a vegetation type belongs to at most 3 regions and 2 continents), so together they describe only **37 distinct landscape groups**.
+- *Tree models:* no problem.
+- *Linear Regression:* predictions are still well defined, but **individual coefficients are not unique**, so they cannot be interpreted one by one.
+- *Decision for step 5:* use `Ridge` (linear regression with a small penalty, which makes the solution unique), or keep plain `LinearRegression` and only interpret predictions.
+
+**Check it yourself.**
+
+```bash
+.venv/bin/python -m pyra.features.preprocessing   # shows the features each variant produces
+.venv/bin/python -m pytest -q                     # 44 passed
+```
+
+> **Defence line:** "Time is encoded on a circle so December and January are neighbours. All preprocessing is fitted on the training years only and saved inside the model pipeline, so the API applies exactly the training transformations, and a leaking column cannot even be requested."

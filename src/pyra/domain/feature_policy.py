@@ -105,6 +105,25 @@ def role_of(column: str) -> str:
     raise KeyError(f"Column '{column}' has no role in the feature policy.")
 
 
+class FeaturePolicyViolation(ValueError):
+    """Raised when code asks to use a column the policy does not allow as a model input."""
+
+
+def model_inputs(extra_inputs: tuple[str, ...] = ()) -> list[str]:
+    """
+    Raw columns a model may receive: the core inputs, plus optional ablation inputs.
+
+    This is the ONLY way the pipeline chooses its input columns. Asking for a
+    target, split or excluded column (e.g. `severity`) raises an error, so a
+    leaking column cannot be added by mistake.
+    """
+    not_allowed = [c for c in extra_inputs if c not in ABLATION_INPUTS]
+    if not_allowed:
+        reasons = {c: EXCLUDED.get(c, SPLIT_COLUMNS.get(c, "not an ablation input")) for c in not_allowed}
+        raise FeaturePolicyViolation(f"Not allowed as model inputs: {reasons}")
+    return list(CORE_INPUTS) + [c for c in extra_inputs if c not in CORE_INPUTS]
+
+
 def _check_policy_is_consistent() -> None:
     """Fail at import time if a column was given two roles by mistake."""
     columns = classified_columns()

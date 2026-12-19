@@ -2,7 +2,7 @@
 
 > I set out to predict wildfire burned area **before ignition**. My audit showed that the most predictive columns leak the answer and that the dataset is very likely synthetic. So PYRA is built as a **leakage-free, time-validated** ML pipeline and API that reports honestly what can and cannot be predicted.
 
-**Status (19 Dec 2026):** audits complete · config + data layer done · features/training in progress · API planned. See [`docs/workmap.md`](docs/workmap.md) for the plan and [`docs/build_log.md`](docs/build_log.md) for what each step built and why.
+**Status (19 Dec 2026):** audits complete · config, data, features done · training in progress · API planned. See [`docs/workmap.md`](docs/workmap.md) for the plan and [`docs/build_log.md`](docs/build_log.md) for what each step built and why.
 
 ---
 
@@ -42,9 +42,12 @@
 │   ├── config.py          # paths (anchored on the code, PYRA_DATA_PATH override) + experiment settings
 │   ├── domain/
 │   │   └── feature_policy.py  # role of every column (core / ablation / split / excluded) + reason
-│   └── data/
-│       ├── loader.py      # read the CSV, checksum, clear error if missing
-│       └── validation.py  # schema, types, ranges, ids, dates, known issues
+│   ├── data/
+│   │   ├── loader.py      # read the CSV, checksum, clear error if missing
+│   │   └── validation.py  # schema, types, ranges, ids, dates, known issues
+│   └── features/
+│       ├── engineering.py     # future-date filter, cyclical day of year, hemisphere
+│       └── preprocessing.py   # sklearn pipeline: engineer → scale / one-hot (linear | tree)
 ├── tests/             # pytest suite
 ├── docs/              # workmap and project documentation
 ├── investigations/    # read-only audit scripts
@@ -57,7 +60,7 @@
 └── requirements-lock.txt  # full pinned environment (pip freeze)
 ```
 
-Features, training, evaluation, inference and the API are added in the next steps.
+Training, evaluation, inference and the full API are added in the next steps.
 
 ## Setup
 
@@ -74,7 +77,8 @@ pip install -e .                                          # makes `import pyra` 
 Check the dataset and run the tests:
 
 ```bash
-python -m pyra.data.loader   # location, shape, checksum, validation report
+python -m pyra.data.loader              # location, shape, checksum, validation report
+python -m pyra.features.preprocessing   # features produced for each model family
 python -m pytest -q
 ```
 
