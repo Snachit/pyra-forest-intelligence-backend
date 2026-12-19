@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyra"
+version = "0.1.0"
+description = "PYRA — Forest Intelligence: leakage-free burned-area regression pipeline and API"
+readme = "README.md"
+requires-python = ">=3.12"
+# Dependencies are pinned in requirements.txt (runtime) and requirements-dev.txt (tools).
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

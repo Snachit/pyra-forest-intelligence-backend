@@ -2,7 +2,7 @@
 
 > I set out to predict wildfire burned area **before ignition**. My audit showed that the most predictive columns leak the answer and that the dataset is very likely synthetic. So PYRA is built as a **leakage-free, time-validated** ML pipeline and API that reports honestly what can and cannot be predicted.
 
-**Status (19 Dec 2026):** audits complete · ML pipeline in progress · API planned. See [`docs/workmap.md`](docs/workmap.md).
+**Status (19 Dec 2026):** audits complete · config + data layer done · features/training in progress · API planned. See [`docs/workmap.md`](docs/workmap.md).
 
 ---
 
@@ -37,15 +37,24 @@
 ```
 .
 ├── Data/              # dataset location (CSV not committed)
+├── src/pyra/
+│   ├── config.py          # paths (anchored on the code, PYRA_DATA_PATH override) + experiment settings
+│   ├── domain/
+│   │   └── feature_policy.py  # role of every column (core / ablation / split / excluded) + reason
+│   └── data/
+│       ├── loader.py      # read the CSV, checksum, clear error if missing
+│       └── validation.py  # schema, types, ranges, ids, dates, known issues
+├── tests/             # pytest suite
 ├── docs/              # workmap and project documentation
 ├── investigations/    # read-only audit scripts
 ├── reports/           # audit and evaluation reports
+├── pyproject.toml     # makes `pyra` an installable package
 ├── requirements.txt       # direct runtime dependencies
 ├── requirements-dev.txt   # notebooks / plotting tools
 └── requirements-lock.txt  # full pinned environment (pip freeze)
 ```
 
-`src/pyra/` (pipeline + API), `models/` and `tests/` are added in the next steps.
+Features, training, evaluation, inference and the API are added in the next steps.
 
 ## Setup
 
@@ -55,7 +64,15 @@ Requires Python 3.15 (the tested version).
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt   # or: pip install -r requirements-lock.txt
+pip install -e .                                          # makes `import pyra` work from any folder
 # then place wildfire_events.csv in Data/ (see Data/README.md)
+```
+
+Check the dataset and run the tests:
+
+```bash
+python -m pyra.data.loader   # location, shape, checksum, validation report
+python -m pytest -q
 ```
 
 Reproduce the provenance checks (works from any directory):
