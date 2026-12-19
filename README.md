@@ -28,6 +28,7 @@
 
 | Report | Content |
 |---|---|
+| [`docs/complete_project_guide.md`](docs/complete_project_guide.md) | **Everything in one file:** ideas, data, every function explained simply, results, defence Q&A |
 | [`docs/study_guide.md`](docs/study_guide.md) | **Read first:** the whole project in plain words: why 6 features, how the model behaves, 10 jury questions |
 | [`eda/`](eda/README.md) | **Start here:** the EDA explained in 6 short chapters with figures, including what was cleaned and why |
 | [`reports/dataset_audit.md`](reports/dataset_audit.md) | Columns, quality, target distribution, leakage classification, split strategy |
