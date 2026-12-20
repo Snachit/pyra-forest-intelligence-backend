@@ -582,7 +582,8 @@ npm run dev                                                     # http://localho
 
 | Besoin | Fichier |
 |---|---|
-| Ce guide | `docs/guide_equipe_fr.md` |
+| Ce guide | `docs/equipe_fr/guide_equipe_fr.md` |
+| L'analyse R expliquée | `docs/equipe_fr/analyse_R_fr.md` |
 | Version anglaise complète, avec chaque fonction expliquée | `docs/complete_project_guide.md` |
 | Version courte (anglais) | `docs/study_guide.md` |
 | Audit des données | `reports/dataset_audit.md` |
