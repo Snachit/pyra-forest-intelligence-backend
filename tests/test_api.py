@@ -32,6 +32,9 @@ def test_model_info_exposes_card_and_quality(client):
                                    "vegetation_type"}
     assert "severity" in info["excluded_columns"]
     assert "unseen years" in info["model_quality"]
+    # The dashboard's validation table: every candidate and baseline, the selected model among them.
+    models = {row["model"] for row in info["validation_comparison"]}
+    assert info["selected_model"] in models and "Global log-mean" in models
 
 
 def test_regions_lists_42_presets(client):

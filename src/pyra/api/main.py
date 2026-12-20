@@ -114,7 +114,7 @@ def model_info() -> dict:
     card = predictor().card
     keys = ("model_version", "created_at", "task", "intended_use", "limitations", "selected_model",
             "hyperparameters", "target", "inputs", "input_schema", "excluded_columns", "training_data",
-            "selection", "test_evaluation", "environment")
+            "selection", "validation_comparison", "test_evaluation", "environment")
     return {**{k: card.get(k) for k in keys}, "model_quality": model_quality(card),
             "uncertainty_interval": predictor().serving["interval"]}
 
