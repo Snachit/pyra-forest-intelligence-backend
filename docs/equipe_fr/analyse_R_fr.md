@@ -29,6 +29,7 @@
    - 6.1 Le choix des variables
    - 6.2 La matrice de corrélation
    - 6.3 La multicolinéarité : VIF et `alias()`
+   - 6.4 Le notebook complet : ce qui a été vérifié et ajouté
 7. Ce que l'EDA a changé pour le modèle
 8. Les pièges d'interprétation (à connaître pour la soutenance)
 9. Questions probables du jury sur l'EDA, avec réponses
@@ -585,7 +586,7 @@ variables_vif_corrigees <- setdiff(variables_vif, "continent")
 alias(modele_vif_corrige)$Complete     # region_name et climate_zone restent liés
 ```
 
-Même sans le continent, **région et zone climatique restent liées**. Les catégories géographiques sont **imbriquées** comme des poupées russes : région ⊂ zone climatique ⊂ continent.
+Même sans le continent, **la zone climatique ET le type de végétation restent des copies exactes de la région**. Les catégories géographiques sont **imbriquées** comme des poupées russes : la région contient le pays, le continent, le climat et la végétation. Il n'existe que 37 paysages différents pour 42 régions. Et même en retirant la région, 15 types de végétation se déduisent encore exactement du couple continent + climat.
 
 **Étape 4 : le VIF des variables numériques seules**
 
@@ -605,6 +606,18 @@ Tous les VIF sont proches de 1 : **pas de multicolinéarité entre ces variables
 - `day_of_year` n'était pas dans la liste. Avec `month` **et** `day_of_year` ensemble, les deux VIF montent à **environ 103** : c'est le doublon trouvé en 6.2.
 
 **Attention :** un VIF de 1 dit seulement qu'une variable ne copie pas les autres. Il ne dit **pas** qu'elle est utile pour prédire, ni qu'elle est disponible avant le feu. La météo a un VIF de 1 et n'apporte pourtant rien.
+
+### 6.4 Le notebook complet : ce qui a été vérifié et ajouté
+
+La première version s'arrêtait après le VIF numérique. Le **R Notebook** `Wildfire_Multivariate_Analysis_FR.Rmd` (dossier `EDA/Multivariate analysis/`, rendu en `.nb.html`) refait toute l'analyse et la complète :
+
+| Ajout | Résultat |
+|---|---|
+| **Un VIF complet qui fonctionne** (une seule variable géographique qualitative : le continent) | longitude GVIF = 44 : elle est redondante avec le continent ; météo, ENSO, année, vent, cause humaine ≈ 1 |
+| **Le V de Cramér** (lien entre deux variables qualitatives, de 0 à 1) | la région détermine pays, continent, climat et végétation (V = 1,00) ; continent ↔ végétation 0,98 ; direction du vent et cause humaine ≈ 0 avec tout |
+| **L'ACP** (analyse en composantes principales) sur 8 variables numériques | variance répartie presque également (17,9 % ; 14,4 % ; 13,1 %…) : aucune réduction possible, les variables sont presque indépendantes |
+
+**Ce que l'ACP révèle de plus :** dans l'étude de Zaidi (Algérie, 2023), 6 axes gardaient 96,65 % de la variance de 10 variables météo, car de vraies mesures météo sont liées entre elles. Ici, rien n'est lié : c'est un signe de plus que les données sont synthétiques.
 
 ---
 

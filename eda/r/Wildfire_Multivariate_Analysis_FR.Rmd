@@ -1,0 +1,394 @@
+---
+title: "PYRA — Analyse multivariée des feux de forêt"
+subtitle: "Redondances entre variables, multicolinéarité, associations et ACP"
+output:
+  html_notebook:
+    toc: true
+    toc_float: true
+    number_sections: true
+---
+
+```{r setup, include=FALSE}
+# Options communes à tous les blocs de code :
+# - echo = TRUE    : le code est affiché dans le rapport
+# - message/warning = FALSE : on cache les messages techniques des packages
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE,
+                      fig.width = 9, fig.height = 6)
+```
+
+# Introduction
+
+## Objectif
+
+Les analyses **univariée** (une variable à la fois) et **bivariée** (deux variables à la fois) ont décrit chaque variable et ses liens avec la surface brûlée. L'analyse **multivariée** étudie **plusieurs variables explicatives ensemble**, pour répondre à trois questions :
+
+1. **Des variables disent-elles la même chose ?** (redondance, *multicolinéarité*). Si oui, un modèle linéaire ne peut pas séparer leurs effets.
+2. **Les variables qualitatives sont-elles liées entre elles ?** (région, continent, climat, végétation…)
+3. **Existe-t-il une structure cachée** qui permettrait de résumer les variables numériques en quelques axes ? (ACP)
+
+Les réponses servent à **choisir les variables du modèle**.
+
+## Méthodes utilisées
+
+| Question | Méthode | Package |
+|---|---|---|
+| Liens entre variables numériques | Corrélation de **Spearman** | base R |
+| Redondance dans un modèle linéaire | **VIF** et dépendances exactes avec **`alias()`** | `car` |
+| Liens entre variables qualitatives | **V de Cramér** | base R (`chisq.test`) |
+| Structure globale des variables numériques | **ACP** (analyse en composantes principales) | base R (`prcomp`) |
+
+# Chargement et préparation des données
+
+## Chargement
+
+```{r chargement}
+# Le fichier est lu depuis le dossier Data/ du projet R
+donnees <- read.csv("Data/wildfire_events.csv")
+
+dim(donnees)   # nombre de lignes (feux) et de colonnes (variables)
+```
+
+## Sélection des variables
+
+On garde la **cible** (`burn_area_hectares`, la surface brûlée) et **17 variables explicatives candidates**. Les variables qui décrivent le feu **après coup** (émissions, durée, puissance, évacuations, dégâts, sévérité) sont volontairement laissées de côté : elles ne seraient pas connues avant le feu.
+
+```{r selection}
+cible <- "burn_area_hectares"
+
+predictors <- c(
+  "latitude", "longitude", "region_name", "continent", "climate_zone",
+  "enso_phase", "climate_anomaly_year", "air_temp_celsius",
+  "relative_humidity_pct", "wind_speed_kmh", "wind_direction",
+  "vegetation_type", "year", "month", "day_of_year", "season", "human_caused"
+)
+
+ml_data <- donnees[, c(cible, predictors, "drought_index")]
+```
+
+`drought_index` (l'indice de sécheresse) est ajouté pour l'étude des corrélations et du VIF.
+
+## Vérifications
+
+```{r verification}
+# Valeurs manquantes par variable (on attend 0 partout)
+colSums(is.na(ml_data))
+
+# Nombre de valeurs différentes par variable
+sapply(ml_data, function(x) length(unique(x)))
+```
+
+**Lecture :** aucune valeur manquante. Les variables qualitatives ont de nombreuses catégories (42 régions, 31 types de végétation, 16 zones climatiques).
+
+## Types des variables
+
+```{r types}
+variables_numeriques <- c(
+  "latitude", "longitude", "enso_phase", "climate_anomaly_year",
+  "air_temp_celsius", "relative_humidity_pct", "wind_speed_kmh",
+  "drought_index", "year", "month", "day_of_year"
+)
+
+variables_qualitatives <- c(
+  "region_name", "continent", "climate_zone", "wind_direction",
+  "vegetation_type", "season", "human_caused"
+)
+
+# as.factor() : R traite ces colonnes comme des catégories, pas comme du texte ou des nombres
+ml_data[variables_qualitatives] <- lapply(ml_data[variables_qualitatives], as.factor)
+```
+
+# La variable cible
+
+```{r cible, fig.height=4.5}
+par(mfrow = c(1, 2))   # deux graphiques côte à côte
+
+hist(ml_data$burn_area_hectares, breaks = 30, col = "lightblue",
+     main = "Surface brûlée (hectares)", xlab = "hectares")
+
+hist(log10(ml_data$burn_area_hectares + 1), breaks = 30, col = "lightgreen",
+     main = "log10(surface + 1)", xlab = "log10(hectares + 1)")
+
+par(mfrow = c(1, 1))
+```
+
+**Lecture :** à gauche, une seule barre visible : presque tous les feux paraissent minuscules à côté du plus grand (39 millions d'hectares). À droite, après le logarithme, la distribution devient lisible et presque symétrique. **Le modèle apprendra donc sur le logarithme de la surface.**
+
+# Corrélations entre variables numériques (Spearman)
+
+## Calcul
+
+La **corrélation de Spearman** mesure si deux variables évoluent dans le même sens (de −1 à +1). Elle travaille sur les **rangs**, donc elle résiste aux valeurs extrêmes et capte les liens non linéaires.
+
+```{r spearman}
+matrice_cor <- cor(ml_data[, variables_numeriques], method = "spearman")
+round(matrice_cor, 2)
+```
+
+## Carte de chaleur
+
+```{r heatmap-spearman, fig.height=7}
+library(ggplot2)
+
+cor_long <- as.data.frame(as.table(matrice_cor))
+names(cor_long) <- c("Variable1", "Variable2", "Correlation")
+
+ggplot(cor_long, aes(Variable1, Variable2, fill = Correlation)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = sprintf("%.2f", Correlation)), size = 3) +
+  scale_fill_gradient2(low = "#2166ac", mid = "white", high = "#b2182b",
+                       midpoint = 0, limits = c(-1, 1)) +
+  labs(title = "Corrélations de Spearman entre variables numériques", x = NULL, y = NULL) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+## Interprétation
+
+- **`month` et `day_of_year` : 0,99.** Les deux variables disent presque exactement la même chose (le jour 220 tombe toujours en août). **Il ne faut en garder qu'une.**
+- **`latitude` et `longitude` : −0,45.** Ce n'est pas une loi physique : cela vient du choix des 42 régions (beaucoup de régions du nord sont en Amérique du Nord, à longitude très négative, et beaucoup de régions du sud sont en Australie, à longitude très positive). C'est un lien entre les régions, pas entre les feux.
+- **`drought_index` et `climate_anomaly_year` : 0,53.** La sécheresse a été construite pour suivre les « années exceptionnelles ».
+- **La météo (température, humidité, vent) n'est presque corrélée à rien** : toutes ses corrélations sont proches de 0, la plus forte étant −0,14 entre température et latitude (il fait un peu plus chaud près de l'équateur). Température et humidité : −0,01. Dans la réalité, température et humidité sont liées (l'air chaud est souvent plus sec). C'est un signe que la météo a été générée indépendamment.
+
+# Multicolinéarité : VIF et dépendances exactes
+
+## Qu'est-ce que le VIF ?
+
+La **multicolinéarité**, c'est quand une variable explicative peut être prédite par les autres. Le **VIF** (*Variance Inflation Factor*) la mesure :
+
+1. on prédit la variable à partir de toutes les autres avec une régression ;
+2. on obtient un R² (la part expliquée par les autres) ;
+3. **VIF = 1 / (1 − R²)**.
+
+| VIF | Interprétation |
+|---|---|
+| ≈ 1 | variable indépendante des autres |
+| > 5 | à surveiller |
+| > 10 | forte redondance |
+| impossible à calculer | **dépendance exacte** : la variable est une copie parfaite d'autres variables |
+
+Pour une variable qualitative à plusieurs catégories, `car::vif()` donne un **GVIF** (VIF généralisé). On compare alors **GVIF^(1/(2·Df))**, qui se lit sur la même échelle qu'une racine de VIF : au-delà d'environ 2,2 (≈ √5), c'est à surveiller.
+
+## Étape 1 : le modèle complet échoue
+
+```{r vif-complet}
+library(car)
+
+variables_vif <- c(
+  "latitude", "longitude", "enso_phase", "climate_anomaly_year",
+  "air_temp_celsius", "relative_humidity_pct", "wind_speed_kmh",
+  "year", "month", "region_name", "continent", "climate_zone",
+  "wind_direction", "vegetation_type", "season", "human_caused"
+)
+
+modele_vif <- lm(reformulate(variables_vif, response = cible), data = ml_data)
+
+# tryCatch() : si vif() échoue, on affiche le message d'erreur au lieu d'arrêter le rapport
+tryCatch(vif(modele_vif), error = function(e) conditionMessage(e))
+```
+
+`vif()` refuse : **« there are aliased coefficients in the model »**. Certains coefficients ne peuvent pas être estimés, car des variables sont des **copies exactes** d'autres.
+
+## Étape 2 : trouver les copies avec `alias()`
+
+```{r alias-complet}
+aliases <- alias(modele_vif)$Complete
+nrow(aliases)          # nombre de coefficients non estimables
+head(rownames(aliases), 10)
+```
+
+**51 coefficients** ne sont pas estimables : toutes les catégories de **continent**, de **zone climatique** et de **type de végétation**.
+
+## Étape 3 : pourquoi ? Chaque région a un seul paysage
+
+```{r imbrication}
+# Pour chaque région : combien de continents, de climats, de végétations, de pays différents ?
+sapply(c("continent", "climate_zone", "vegetation_type"), function(v)
+  max(tapply(ml_data[[v]], ml_data$region_name, function(x) length(unique(x)))))
+
+# Nombre de combinaisons continent / climat / végétation différentes
+nrow(unique(ml_data[, c("continent", "climate_zone", "vegetation_type")]))
+```
+
+**Lecture :** chaque région a **exactement 1** continent, 1 zone climatique et 1 type de végétation. Les variables sont **imbriquées** comme des poupées russes : si on connaît la région, on connaît déjà tout le reste. Il n'existe que **37 paysages différents** pour 42 régions.
+
+## Étape 4 : retirer le continent ne suffit pas
+
+```{r alias-sans-continent}
+modele_sans_continent <- lm(reformulate(setdiff(variables_vif, "continent"), response = cible),
+                            data = ml_data)
+aliases_restants <- alias(modele_sans_continent)$Complete
+
+# Quelles variables restent des copies ?
+table(sub("^(climate_zone|vegetation_type).*", "\\1", rownames(aliases_restants)))
+```
+
+Sans le continent, **la zone climatique ET le type de végétation** restent des copies exactes de la région.
+
+## Étape 5 : même sans la région, la végétation reste une copie
+
+```{r alias-sans-region}
+modele_sans_region <- lm(reformulate(setdiff(variables_vif, "region_name"), response = cible),
+                         data = ml_data)
+aliases_sans_region <- alias(modele_sans_region)$Complete
+nrow(aliases_sans_region)
+head(rownames(aliases_sans_region))
+```
+
+**15 types de végétation** se déduisent encore exactement du couple continent + zone climatique. Conclusion : **on ne peut pas mettre région, continent, climat et végétation tous ensemble dans une régression linéaire classique.**
+
+## Étape 6 : un VIF qui fonctionne
+
+On garde une seule variable géographique qualitative (le continent) avec toutes les variables numériques :
+
+```{r vif-corrige}
+modele_vif_ok <- lm(
+  burn_area_hectares ~ latitude + longitude + enso_phase + climate_anomaly_year +
+    air_temp_celsius + relative_humidity_pct + wind_speed_kmh + drought_index +
+    year + month + continent + wind_direction + season + human_caused,
+  data = ml_data
+)
+
+is.null(alias(modele_vif_ok)$Complete)   # TRUE : plus aucune dépendance exacte
+round(vif(modele_vif_ok), 2)
+```
+
+**Lecture :**
+
+- **`longitude` (GVIF 44 ; racine normalisée 6,6) et `continent` (GVIF 222 ; 1,6)** : la longitude se prédit très bien à partir du continent (et inversement). C'est logique : un continent est une zone de longitudes.
+- **`latitude` (4,4)** : un peu liée au continent et à la saison.
+- **La météo, l'ENSO, l'année, la direction du vent, la cause humaine : ≈ 1.** Ces variables n'ont aucune redondance avec les autres.
+
+## Étape 7 : le doublon `month` / `day_of_year`
+
+La première version du VIF numérique laissait `day_of_year` de côté. On l'ajoute :
+
+```{r vif-mois-jour}
+modele_temps <- lm(
+  burn_area_hectares ~ latitude + longitude + air_temp_celsius + relative_humidity_pct +
+    wind_speed_kmh + drought_index + year + month + day_of_year,
+  data = ml_data
+)
+round(vif(modele_temps), 1)
+```
+
+**`month` et `day_of_year` ont un VIF d'environ 103** : chacune est presque une copie de l'autre. On retire `month` :
+
+```{r vif-sans-mois}
+round(vif(update(modele_temps, . ~ . - month)), 2)
+```
+
+Tous les VIF redescendent près de 1.
+
+# Associations entre variables qualitatives (V de Cramér)
+
+## Principe
+
+Le **V de Cramér** mesure le lien entre deux variables qualitatives, de **0** (aucun lien) à **1** (l'une détermine complètement l'autre). Il se calcule à partir du test du khi-deux sur le tableau de contingence :
+
+V = √( χ² / (n × (min(lignes, colonnes) − 1)) )
+
+```{r cramer}
+v_cramer <- function(a, b) {
+  tableau <- table(a, b)
+  chi2 <- suppressWarnings(chisq.test(tableau, correct = FALSE)$statistic)
+  as.numeric(sqrt(chi2 / (sum(tableau) * (min(dim(tableau)) - 1))))
+}
+
+vars_cat <- c("region_name", "country", "continent", "climate_zone",
+              "vegetation_type", "season", "wind_direction", "human_caused")
+
+matrice_v <- outer(vars_cat, vars_cat,
+                   Vectorize(function(i, j) v_cramer(donnees[[i]], donnees[[j]])))
+dimnames(matrice_v) <- list(vars_cat, vars_cat)
+matrice_v <- pmin(matrice_v, 1)   # les arrondis de calcul peuvent donner 1,0000001
+round(matrice_v, 2)
+```
+
+```{r heatmap-cramer, fig.height=6.5}
+v_long <- as.data.frame(as.table(matrice_v))
+names(v_long) <- c("Variable1", "Variable2", "V")
+
+ggplot(v_long, aes(Variable1, Variable2, fill = V)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = sprintf("%.2f", V)), size = 3) +
+  scale_fill_gradient(low = "white", high = "#b2182b", limits = c(0, 1)) +
+  labs(title = "V de Cramér entre variables qualitatives", x = NULL, y = NULL) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+## Interprétation
+
+- **La région détermine tout (V = 1,00)** : pays, continent, climat et végétation. C'est ce qu'`alias()` avait montré.
+- **Continent ↔ végétation : 0,98** ; **pays ↔ végétation : 0,92**. Les variables de paysage sont presque des doublons.
+- **Saison ↔ région : 0,71** : chaque région a ses propres mois de feux (et la saison dépend de l'hémisphère).
+- **Direction du vent et cause humaine : ≈ 0** avec tout le reste. Elles n'apportent aucune information sur le lieu.
+
+# Analyse en composantes principales (ACP)
+
+## Principe
+
+L'**ACP** cherche des **axes** (combinaisons des variables numériques) qui résument le mieux les données. Si quelques axes expliquent l'essentiel de la variance, on peut **réduire** le nombre de variables. On **standardise** d'abord les variables (`scale. = TRUE`), pour que les unités (degrés, km/h, %) ne faussent pas le résultat.
+
+```{r acp}
+variables_acp <- c("latitude", "longitude", "air_temp_celsius", "relative_humidity_pct",
+                   "wind_speed_kmh", "drought_index", "day_of_year", "year")
+
+acp <- prcomp(ml_data[, variables_acp], scale. = TRUE)
+
+# Part de la variance expliquée par chaque axe (en %)
+variance_pct <- round(100 * acp$sdev^2 / sum(acp$sdev^2), 1)
+variance_pct
+```
+
+```{r eboulis, fig.height=4.5}
+barplot(variance_pct, names.arg = paste0("CP", seq_along(variance_pct)),
+        col = "#e5583a", border = NA, ylim = c(0, 25),
+        main = "Variance expliquée par chaque composante (%)", ylab = "%")
+abline(h = 100 / length(variance_pct), lty = 2)   # niveau attendu si les variables étaient indépendantes
+```
+
+```{r contributions}
+# Le poids de chaque variable dans les deux premiers axes
+round(acp$rotation[, 1:2], 2)
+```
+
+## Interprétation
+
+- **La variance est répartie presque également** : 17,9 % ; 14,4 % ; 13,1 % ; 12,6 % ; 12,5 %… La ligne pointillée (12,5 %) est ce qu'on obtiendrait avec 8 variables totalement indépendantes. On en est très proche.
+- **CP1 (17,9 %)** = latitude et longitude : la position géographique des 42 régions.
+- **CP2 (14,4 %)** = sécheresse et année : les années exceptionnelles, plus fréquentes à la fin de la période, ont une sécheresse plus forte.
+- **Aucune réduction utile n'est possible** : il faudrait garder presque tous les axes. Les variables numériques sont presque indépendantes les unes des autres.
+
+**Comparaison :** dans l'étude de Zaidi (Algérie, *Heliyon*, 2023), l'ACP résumait 10 variables météo en 6 axes qui gardaient 96,65 % de la variance, parce que de vraies mesures météo sont liées entre elles. Ici, la météo est indépendante de tout : c'est un signe de plus que les données sont synthétiques.
+
+# Synthèse
+
+## Ce que montre l'analyse multivariée
+
+| Constat | Preuve |
+|---|---|
+| `month` et `day_of_year` sont des doublons | Spearman 0,99 ; VIF ≈ 103 |
+| Région ⊃ climat ⊃ continent, végétation | `alias()` : 51 coefficients non estimables ; V de Cramér = 1,00 |
+| Longitude et continent sont redondants | GVIF longitude 44 |
+| La sécheresse suit les années exceptionnelles | Spearman 0,53 ; CP2 de l'ACP |
+| Météo, vent, cause humaine : indépendants de tout | VIF ≈ 1 ; V ≈ 0 ; corrélations ≈ 0 |
+| Pas de structure à résumer | ACP : variance répartie entre tous les axes |
+
+## Décisions pour le modèle
+
+1. **Une seule variable de date** : le jour de l'année (`day_of_year`), transformé en sinus et cosinus pour représenter le cycle des saisons. `month` et `season` sont retirées.
+2. **Pas de régression linéaire classique** avec toutes les variables de paysage : on utilise une **régression Ridge**, qui ajoute une pénalité et reste stable quand des variables sont redondantes.
+3. **`region_name` n'est pas une entrée du modèle principal** : elle contient tout le paysage mais ne se généralise pas à un lieu nouveau. Le modèle utilise continent, climat et végétation, plus la latitude et la longitude.
+4. **Pas d'ACP dans le modèle** : elle ne permettrait aucune réduction.
+5. **Un VIF faible ne rend pas une variable utile** : la météo a un VIF ≈ 1, mais elle n'est liée ni aux autres variables ni à la surface brûlée.
+
+## Corrections par rapport à la première version de l'analyse
+
+La première version (dans `.Rhistory`) s'arrêtait après l'étape 4 et un VIF numérique. Ce notebook ajoute :
+
+- la vérification directe de l'imbrication (étape 3) ;
+- le constat que la **végétation** aussi reste une copie, pas seulement la zone climatique (étapes 4 et 5) ;
+- un **VIF complet qui fonctionne** (étape 6) ;
+- le **VIF avec `day_of_year`** (étape 7), qui révèle le doublon avec `month` ;
+- le **V de Cramér** et l'**ACP**.
